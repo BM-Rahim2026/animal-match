@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Felix Game</title>
-<meta name="claude:search" content="Felix Game: a drag-and-drop matching game for young children, opening on a cartoon monkey logo. Kids drag the cartoon head of a monkey, elephant, duck or lion onto the right body; correct matches snap in to make the whole animal, say its name and bounce, then move on to a fruit game where kids put the tops back on an apple, banana, watermelon and pineapple, a vehicle game joining fronts and backs of a car, fire truck, train and bus, a counting game matching numbers 1 to 4 to groups of stars, and a shapes game matching shapes to their shadows. Bright jungle scene with sky, sun and grass, like a picture puzzle or toddler matching game.">
+<meta name="claude:search" content="Felix Game: a drag-and-drop matching game for young children, opening on a cartoon monkey logo. Kids drag the cartoon head of a monkey, elephant, duck or lion onto the right body; correct matches snap in to make the whole animal, say its name and bounce, then move on to a fruit game where kids put the tops back on an apple, banana, watermelon and pineapple, a vehicle game joining fronts and backs of a car, fire truck, train and bus, a counting game matching numbers 1 to 4 to groups of stars, a shapes game matching shapes to their shadows, and a feeding game giving a banana, carrot, bamboo and acorn to a monkey, bunny, panda and squirrel. Bright jungle scene with sky, sun and grass, like a picture puzzle or toddler matching game.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -151,7 +151,14 @@ const GAMES=[
   circle:{name:'Circle',b:[6.82,4.02,86.36],h:[6.14,3.55,87.73,0.982]},
   square:{name:'Square',b:[9.77,8.27,80.45],h:[9.09,7.57,81.82,1.003]},
   triangle:{name:'Triangle',b:[5.34,8.63,89.32],h:[3.86,7.68,92.27,1.134]},
-  star:{name:'Star',b:[3.52,5.56,92.95],h:[3.41,5.44,93.18,1.088]}}}
+  star:{name:'Star',b:[3.52,5.56,92.95],h:[3.41,5.44,93.18,1.088]}}},
+ {id:'feed',title:'Feed the animals!',hint:'Drag each food to the animal that eats it!',won:'Everyone is full and happy!',
+  top:k=>`img/e-${k}-food.webp`,bottom:k=>`img/e-${k}.webp`,ar:'560/470',part:'food',whole:'animal',
+  tap:a=>`Who eats the ${a.food}? Tap that animal!`,cheer:a=>`Yum yum! The ${a.name.toLowerCase()} loves the ${a.food}!`,items:{
+  monkey:{name:'Monkey',food:'banana',b:[3.57,7.45,71.43],h:[63.39,62.07,35.71,1.154]},
+  bunny:{name:'Bunny',food:'carrot',b:[12.93,5.32,52.71],h:[64.6,56.38,34.51,0.966]},
+  panda:{name:'Panda',food:'bamboo',b:[6.17,5.32,66.23],h:[63.39,60.05,35.71,1.094]},
+  squirrel:{name:'Squirrel',food:'acorn',b:[3.57,6.04,71.43],h:[70.35,56.38,28.75,0.805]}}}
 ];
 let G=GAMES[0],A=G.items;
 const headImg=k=>`<img src="${G.top(k)}" alt="" draggable="false">`;
@@ -168,7 +175,7 @@ function newRound(keep){
 }
 function render(){
   tray.innerHTML=S.heads.map(k=>S.done.includes(k)?'<span></span>':
-    `<button class="head" data-k="${k}" aria-label="${A[k].name} ${G.part}">${headImg(k)}</button>`).join('');
+    `<button class="head" data-k="${k}" aria-label="${A[k].food||A[k].name} ${G.food?'':G.part}">${headImg(k)}</button>`).join('');
   board.innerHTML=S.bodies.map(k=>{const d=S.done.includes(k),a=A[k];
     return `<div class="col${d?' done':''}" data-k="${k}" aria-label="${d?a.name:G.whole}"><div class="stage" style="aspect-ratio:${G.ar};width:min(100%,calc(${G.vh||26}vh*${G.ar}));max-width:${G.max||230}px"><img class="body" src="${G.bottom(k)}" alt="" draggable="false" style="left:${a.b[0]}%;top:${a.b[1]}%;width:${a.b[2]}%"><div class="slot${d?' full':''}${G.ghost?' ghost':''}" style="left:${a.h[0]}%;top:${a.h[1]}%;width:${a.h[2]}%;aspect-ratio:${a.h[3]}">${d?headImg(k):'<b>?</b>'}</div></div><span class="sign">${a.name}</span></div>`}).join('');
   board.classList.toggle('two',G.cols===2);
@@ -187,8 +194,8 @@ function attempt(h,b){
   if(h===b){
     S.done.push(h);S.stars++;sel=null;render();
     const c=board.querySelector(`.col[data-k="${b}"]`);c.classList.add('ok');
-    [523,659,784].forEach((f,i)=>tone(f,.25,'triangle',i*.09));say(A[h].name+'!');
-    $('hint').textContent=['Great job!','Yes! That\'s right!','Super!','Well done!'][S.done.length%4];
+    [523,659,784].forEach((f,i)=>tone(f,.25,'triangle',i*.09));say(G.cheer?G.cheer(A[h]):A[h].name+'!');if(G.cheer)$('hint').textContent=G.cheer(A[h]);
+    if(!G.cheer)$('hint').textContent=['Great job!','Yes! That\'s right!','Super!','Well done!'][S.done.length%4];
     if(S.done.length===K.length)setTimeout(celebrate,700);
   }else{
     col.classList.remove('no');void col.offsetWidth;col.classList.add('no');
@@ -234,7 +241,7 @@ const end=e=>{
   board.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
   if(!d.moved){ // tap to pick
     const was=sel===d.k;tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
-    sel=was?null:d.k;if(sel){d.el.classList.add('sel');$('hint').textContent='Now tap the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}
+    sel=was?null:d.k;if(sel){d.el.classList.add('sel');$('hint').textContent=G.tap?G.tap(A[sel]):'Now tap the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}
     return;
   }
   const c=e.type==='pointerup'&&colAt(e.clientX,e.clientY);
@@ -247,7 +254,7 @@ function colAt(x,y){
 }
 board.addEventListener('click',e=>{const c=e.target.closest('.col');if(c&&sel)attempt(sel,c.dataset.k)});
 tray.addEventListener('keydown',e=>{const el=e.target.closest('.head');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();
-  tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel=el.dataset.k;el.classList.add('sel');$('hint').textContent='Now pick the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}});
+  tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel=el.dataset.k;el.classList.add('sel');$('hint').textContent=G.tap?G.tap(A[sel]):'Now pick the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}});
 $('again').addEventListener('click',()=>{win.classList.remove('on');$('hint').textContent=G.hint;newRound(true)});
 function openGame(i){
   const g=GAMES[i];win.classList.remove('on');
