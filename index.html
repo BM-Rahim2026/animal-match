@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Felix Game</title>
-<meta name="claude:search" content="Felix Game: a drag-and-drop matching game for young children, opening on a cartoon monkey logo. Kids drag the cartoon head of a monkey, elephant, duck or lion onto the right body; correct matches snap in to make the whole animal, say its name and bounce, then move on to a fruit game where kids put the tops back on an apple, banana, watermelon and pineapple, a vehicle game joining fronts and backs of a car, fire truck, train and bus, a counting game matching numbers 1 to 4 to groups of stars, a shapes game matching shapes to their shadows, and a feeding game giving a banana, carrot, bamboo and acorn to a monkey, bunny, panda and squirrel. Bright jungle scene with sky, sun and grass, like a picture puzzle or toddler matching game.">
+<meta name="claude:search" content="Felix Game: a drag-and-drop matching game for young children, opening on a cartoon monkey logo. Kids drag the cartoon head of a monkey, elephant, duck or lion onto the right body; correct matches snap in to make the whole animal, say its name and bounce, then move on to a fruit game where kids put the tops back on an apple, banana, watermelon and pineapple, a vehicle game joining fronts and backs of a car, fire truck, train and bus, a counting game matching numbers 1 to 4 to groups of stars, a shapes game matching shapes to their shadows, a feeding game giving a banana, carrot, bamboo and acorn to a monkey, bunny, panda and squirrel, and surprise eggs that crack open in three taps to reveal a baby chick, duck, turtle and dinosaur. Bright jungle scene with sky, sun and grass, like a picture puzzle or toddler matching game.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -22,6 +22,7 @@
  --sun:light-dark(#ffd23f,#f4f1d0);--card:light-dark(#ffffffcc,#ffffff22);--pop:#ff5a8a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:600 17px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;
  background:linear-gradient(var(--sky),var(--sky2) 55%,var(--grass) 55%,var(--grass2));user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -55,6 +56,16 @@ h1{margin:0;font-size:clamp(30px,6vw,48px);line-height:1.05;font-weight:700}
 .slot.full{border:0;background:none;animation:pop .4s}
 .slot.full img{width:100%;height:100%;display:block;pointer-events:none}
 .col.ok .stage{animation:jump .6s}
+.egg{appearance:none;border:0;background:none;font:inherit;color:inherit;touch-action:manipulation}
+.egg:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.eggimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 4px #0003);transform-origin:50% 90%}
+.egg:not(.done) .stage{animation:idle 2.4s ease-in-out infinite}
+.eggimg.wob{animation:wob .5s}.eggimg.wob2{animation:wob .35s 2}.eggimg.hatch{animation:hatch .7s}
+.spark{position:fixed;width:12px;height:12px;border-radius:50%;z-index:61;pointer-events:none;animation:burst .8s ease-out forwards}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+@keyframes hatch{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes idle{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg)}}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
 .col.no{animation:shake .4s}
 .sign{margin-top:4px;background:var(--wood);color:#fff;border-radius:10px;padding:2px 12px;font-size:clamp(14px,2.6vw,19px);visibility:hidden;box-shadow:0 3px 0 var(--wood2)}
 .col.done .sign{visibility:visible}
@@ -158,7 +169,10 @@ const GAMES=[
   monkey:{name:'Monkey',food:'banana',b:[3.57,7.45,71.43],h:[63.39,62.07,35.71,1.154]},
   bunny:{name:'Bunny',food:'carrot',b:[12.93,5.32,52.71],h:[64.6,56.38,34.51,0.966]},
   panda:{name:'Panda',food:'bamboo',b:[6.17,5.32,66.23],h:[63.39,60.05,35.71,1.094]},
-  squirrel:{name:'Squirrel',food:'acorn',b:[3.57,6.04,71.43],h:[70.35,56.38,28.75,0.805]}}}
+  squirrel:{name:'Squirrel',food:'acorn',b:[3.57,6.04,71.43],h:[70.35,56.38,28.75,0.805]}}},
+ {id:'eggs',mode:'tap',title:'Surprise eggs!',hint:'Tap an egg 3 times to see who is inside!',won:'You found all the babies!',
+  img:(k,st)=>`img/g-${k}-${st}.webp`,ar:'285/364',vh:34,items:{
+  chick:{name:'Baby chick'},duck:{name:'Baby duck'},turtle:{name:'Baby turtle'},dino:{name:'Baby dinosaur'}}}
 ];
 let G=GAMES[0],A=G.items;
 const headImg=k=>`<img src="${G.top(k)}" alt="" draggable="false">`;
@@ -168,12 +182,20 @@ const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)
 let S,sel=null,ac=null;
 
 function newRound(keep){
+  if(G.mode==='tap'){S={game:G.id,heads:[],bodies:mix(K),done:[],taps:{},stars:keep?S.stars:0};sel=null;render();return}
   let heads=mix(K),bodies=mix(K);
   while(heads.some((k,i)=>bodies[i]===k))heads=mix(K); // never start with a head right above its body
   S={game:G.id,heads,bodies,done:[],stars:keep?S.stars:0};
   sel=null;render();
 }
 function render(){
+  tray.hidden=G.mode==='tap';
+  if(G.mode==='tap'){
+    board.classList.remove('two');
+    board.innerHTML=S.bodies.map(k=>{const t=S.taps?.[k]||0,st=t>=3?2:t>=2?1:0,a=A[k];
+      return `<button class="col egg${t>=3?' done':''}" data-k="${k}" aria-label="${t>=3?a.name:'Surprise egg, tap to open'}"><div class="stage" style="aspect-ratio:${G.ar};width:min(100%,calc(${G.vh}vh*${G.ar}));max-width:240px"><img class="eggimg" src="${G.img(k,st)}" alt="" draggable="false"></div><span class="sign">${a.name}</span></button>`}).join('');
+    $('stars').textContent='⭐ '+S.stars;return;
+  }
   tray.innerHTML=S.heads.map(k=>S.done.includes(k)?'<span></span>':
     `<button class="head" data-k="${k}" aria-label="${A[k].food||A[k].name} ${G.food?'':G.part}">${headImg(k)}</button>`).join('');
   board.innerHTML=S.bodies.map(k=>{const d=S.done.includes(k),a=A[k];
@@ -252,7 +274,32 @@ function colAt(x,y){
   for(const el of document.elementsFromPoint(x,y)){const c=el.closest&&el.closest('.col');if(c)return c}
   return null;
 }
-board.addEventListener('click',e=>{const c=e.target.closest('.col');if(c&&sel)attempt(sel,c.dataset.k)});
+board.addEventListener('click',e=>{const c=e.target.closest('.col');if(!c)return;if(G.mode==='tap')return tapEgg(c.dataset.k);if(sel)attempt(sel,c.dataset.k)});
+function crack(when=0){ // short crunchy noise
+  try{ac=ac||new AudioContext();const n=ac.sampleRate*.14,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2200;f.Q.value=.8;g.gain.value=.9;
+   src.buffer=buf;src.connect(f).connect(g).connect(ac.destination);src.start(ac.currentTime+when)}catch(e){}
+}
+function sparkle(el){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cs=['#ff5a8a','#ffd23f','#5cbf4a','#4fb3e8','#b45cff'];
+  for(let i=0;i<18;i++){const sp=document.createElement('i'),ang=i/18*Math.PI*2,d=60+Math.random()*60;sp.className='spark';
+    sp.style.cssText=`left:${cx}px;top:${cy}px;background:${cs[i%5]};--x:${Math.cos(ang)*d}px;--y:${Math.sin(ang)*d}px`;
+    document.body.appendChild(sp);setTimeout(()=>sp.remove(),900)}
+}
+function tapEgg(k){
+  const t=(S.taps[k]||0)+1;if(t>3)return;S.taps[k]=t;
+  const msg=['','Tap again!','It\'s cracking! One more tap!',''];
+  if(t<3){crack();if(t===2)crack(.08)}
+  render();const col=board.querySelector(`.col[data-k="${k}"]`),img=col.querySelector('.eggimg');
+  if(t<3){img.classList.add(t===1?'wob':'wob2');$('hint').textContent=msg[t];return}
+  crack();img.classList.add('hatch');col.classList.add('ok');sparkle(img);
+  S.done.push(k);S.stars++;$('stars').textContent='⭐ '+S.stars;
+  [523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.12+i*.08));
+  const n=A[k].name.replace('Baby ','baby ');say('It\'s a '+n+'!');$('hint').textContent='It\'s a '+n+'!';
+  if(S.done.length===K.length)setTimeout(celebrate,1200);
+}
 tray.addEventListener('keydown',e=>{const el=e.target.closest('.head');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();
   tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel=el.dataset.k;el.classList.add('sel');$('hint').textContent=G.tap?G.tap(A[sel]):'Now pick the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}});
 $('again').addEventListener('click',()=>{win.classList.remove('on');$('hint').textContent=G.hint;newRound(true)});
