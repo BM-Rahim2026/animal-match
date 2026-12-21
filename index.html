@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felix Game</title>
+<meta name="claude:search" content="Felix Game: a drag-and-drop matching game for young children, opening on a cartoon monkey logo. Kids drag the cartoon head of a monkey, elephant, duck or lion onto the right body; correct matches snap in to make the whole animal, say its name and bounce, then move on to a fruit game where kids put the tops back on an apple, banana, watermelon and pineapple, a vehicle game joining fronts and backs of a car, fire truck, train and bus, a counting game matching numbers 1 to 4 to groups of stars, and a shapes game matching shapes to their shadows. Bright jungle scene with sky, sun and grass, like a picture puzzle or toddler matching game.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#5cbf4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Felix Game">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --sky:light-dark(#8fdcff,#1d2d5c);--sky2:light-dark(#d6f3ff,#2c4380);
+ --grass:light-dark(#5cbf4a,#2f7a3b);--grass2:light-dark(#46a637,#24612e);
+ --ink:light-dark(#173a22,#f3f7ee);--wood:light-dark(#c8843f,#8a5627);--wood2:light-dark(#a96a2c,#6b4019);
+ --sun:light-dark(#ffd23f,#f4f1d0);--card:light-dark(#ffffffcc,#ffffff22);--pop:#ff5a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:600 17px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;
+ background:linear-gradient(var(--sky),var(--sky2) 55%,var(--grass) 55%,var(--grass2));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+main{position:relative;max-width:1000px;margin:0 auto;padding:16px 16px 28px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+.sun{position:absolute;right:20px;top:14px;width:70px;height:70px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 12px color-mix(in srgb,var(--sun) 35%,transparent);z-index:0}
+.cloud{position:absolute;height:26px;width:90px;border-radius:20px;background:#fff;opacity:.85;z-index:0}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:40px;height:40px;left:14px;top:-18px}.cloud::after{width:30px;height:30px;left:44px;top:-12px}
+:root[data-theme=dark] .cloud,:root[data-theme=dark] .cloud::before,:root[data-theme=dark] .cloud::after{background:#c9d4f0;opacity:.5}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-right:90px}
+h1{margin:0;font-size:clamp(30px,6vw,48px);line-height:1.05;font-weight:700}
+.stars{font-size:20px;background:var(--card);border-radius:30px;padding:6px 14px}
+.hint{position:relative;z-index:1;margin:0;font-size:18px}
+.tray{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;min-height:clamp(100px,22vw,150px);
+ background:var(--wood);border-radius:22px;box-shadow:inset 0 -8px 0 var(--wood2),0 6px 0 #0002}
+.head{appearance:none;border:0;background:#fff3;border-radius:50%;padding:4px;cursor:grab;touch-action:none;aspect-ratio:1;width:100%;max-width:130px;justify-self:center;transition:transform .25s}
+.head:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.head.sel{background:#fff9;box-shadow:0 0 0 5px var(--pop);animation:bob 1s ease-in-out infinite}
+.head.drag{transition:none;cursor:grabbing;z-index:50;position:relative;filter:drop-shadow(0 10px 8px #0004)}
+.head.back{animation:wiggle .45s}
+.head img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 3px 3px #0003)}
+.board{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;margin-top:auto}
+.board.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.col{display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:20px;padding:6px 2px}
+.col.hot{background:#fff5}
+.stage{position:relative;width:100%;max-width:230px;aspect-ratio:560/642}
+.body{position:absolute;height:auto;pointer-events:none;filter:drop-shadow(0 6px 4px #0003)}
+.slot{position:absolute;z-index:1;border-radius:50%;border:4px dashed #fffd;background:#fff4;display:grid;place-items:center}
+.slot b{font-size:clamp(22px,5vw,44px);color:#fff;text-shadow:0 2px 4px #0005}
+.slot.ghost{border:0;background:none}.slot.ghost b{display:none}
+.slot.full{border:0;background:none;animation:pop .4s}
+.slot.full img{width:100%;height:100%;display:block;pointer-events:none}
+.col.ok .stage{animation:jump .6s}
+.col.no{animation:shake .4s}
+.sign{margin-top:4px;background:var(--wood);color:#fff;border-radius:10px;padding:2px 12px;font-size:clamp(14px,2.6vw,19px);visibility:hidden;box-shadow:0 3px 0 var(--wood2)}
+.col.done .sign{visibility:visible}
+.mini{height:clamp(52px,11vw,76px);width:auto}
+.splash{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,4vh,36px);padding:24px;
+ background:linear-gradient(#d6f3ff,#8fdcff 64%,#5cbf4a 64%,#46a637);transition:opacity .45s,visibility .45s}
+.splash img{width:min(78vw,440px);height:auto;filter:drop-shadow(0 10px 12px #0003);animation:pop .7s}
+.splash.gone{opacity:0;visibility:hidden}
+.win{position:fixed;inset:0;display:none;place-items:center;background:#0005;z-index:60}
+.win.on{display:grid}
+.win div{background:#fff;color:#173a22;border-radius:28px;padding:28px 34px;text-align:center;box-shadow:0 10px 0 #0003;animation:pop .5s;max-width:90vw}
+.win h2{margin:0 0 6px;font-size:clamp(32px,7vw,46px);line-height:1.05}
+.win p{margin:0 0 18px;font-size:19px}
+button.go{font:inherit;font-size:22px;border:0;border-radius:40px;padding:12px 30px;min-height:54px;background:var(--pop);color:#fff;cursor:pointer;box-shadow:0 5px 0 #c23565}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button.go.alt{background:#fff;color:#173a22;box-shadow:0 5px 0 #0002,inset 0 0 0 3px #173a22}
+button.go:focus-visible{outline:4px solid #173a22;outline-offset:3px}
+button.go:active{transform:translateY(3px);box-shadow:0 2px 0 #c23565}
+.inst{font:inherit;font-size:16px;border:0;border-radius:30px;padding:8px 16px;min-height:44px;background:#fff;color:#173a22;cursor:pointer;box-shadow:0 3px 0 #0002;display:none}
+.inst.on{display:inline-block}
+.inst:focus-visible{outline:3px solid var(--pop)}
+.howto ol{text-align:left;margin:0 0 18px;padding-left:22px;font-size:18px}
+.howto li{margin:6px 0}
+.conf{position:fixed;top:-20px;width:12px;height:16px;z-index:61;border-radius:3px;animation:fall linear forwards;pointer-events:none}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-15deg)}70%{transform:rotate(15deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){.board{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px}}
+@media(max-width:520px){main{padding:12px 8px 20px}.tray,.board{gap:4px}.sun{width:48px;height:48px}header{padding-right:56px}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <img src="img/logo.webp" alt="Felix Game">
+  <button class="go" id="play">Play</button>
+</div>
+<main>
+  <div class="sun"></div>
+  <div class="cloud" style="left:38%;top:34px"></div>
+  <div class="cloud" style="left:64%;top:90px;transform:scale(.7)"></div>
+  <header>
+    <img class="mini" src="img/logo.webp" alt="Felix Game">
+    <h1>Who's my head?</h1>
+    <span class="stars" id="stars" aria-live="polite">⭐ 0</span>
+    <button class="inst" id="inst">Install app</button>
+  </header>
+  <p class="hint" id="hint">Drag each head onto the right body!</p>
+  <section class="tray" id="tray" aria-label="Pieces to drag"></section>
+  <section class="board" id="board" aria-label="Where they go"></section>
+</main>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div><h2 id="wt">Hooray!</h2><p id="wp">You found every head!</p><div class="btns"><button class="go" id="next">Next: Fruit game</button><button class="go alt" id="again">Play again</button></div></div>
+</div>
+
+<div class="win howto" id="howto" role="dialog" aria-modal="true" aria-labelledby="ht">
+  <div><h2 id="ht">Add to your phone</h2><ol id="steps"></ol><button class="go" id="gotit">Got it</button></div>
+</div>
+
+<script>
+{
+// Games, played in order. Each piece: b = body box [left%, top%, width%] and h = head box [left%, top%, width%, width/height]
+// on a shared stage (560 x 642). Fruit game: waiting for its artwork.
+const GAMES=[
+ {id:'animals',title:"Who's my head?",hint:'Drag each head onto the right body!',won:'You found every head!',
+  top:k=>`img/c-${k}-head.webp`,bottom:k=>`img/c-${k}-body.webp`,ar:'560/642',part:'head',whole:'body',items:{
+  lion:{name:'Lion',b:[11.88,52.8,61.79],h:[16.16,1.26,67.68,1.008]},
+  elephant:{name:'Elephant',b:[11.79,52.02,63.04],h:[7.77,3.64,84.46,1.34]},
+  duck:{name:'Duck',b:[17.14,53.12,62.68],h:[20.71,11.86,58.57,1.09]},
+  monkey:{name:'Monkey',b:[19.2,52.34,71.43],h:[12.32,9.71,75.36,1.357]}}},
+ {id:'fruit',title:'Fix the fruit!',hint:'Drag each top onto the right fruit!',won:'You fixed every fruit!',
+  top:k=>`img/f-${k}-top.webp`,bottom:k=>`img/f-${k}-bottom.webp`,ar:'469/677',part:'top',whole:'bottom',items:{
+  apple:{name:'Apple',b:[5.12,63.52,88.7],h:[5.33,14.92,89.55,1.269]},
+  banana:{name:'Banana',b:[16.1,56.57,65.03],h:[27.83,2.22,56.08,0.711]},
+  watermelon:{name:'Watermelon',b:[2.13,57.75,95.74],h:[2.99,11.37,94.46,1.402]},
+  pineapple:{name:'Pineapple',b:[7.04,59.68,85.93],h:[7.25,1.48,85.07,1.008]}}},
+ {id:'vehicles',title:'Build the vehicle!',hint:'Drag each front onto the right back!',won:'You built every vehicle!',
+  top:k=>`img/v-${k}-front.webp`,bottom:k=>`img/v-${k}-back.webp`,ar:'704/402',cols:2,max:440,vh:21,part:'front',whole:'back',items:{
+  car:{name:'Car',b:[52.27,9.45,45.88],h:[1.85,11.94,51.28,1.02]},
+  firetruck:{name:'Fire truck',b:[51.7,4.73,46.88],h:[1.42,2.49,51.14,0.918]},
+  train:{name:'Train',b:[51.14,7.21,44.6],h:[4.26,5.97,47.73,0.889]},
+  bus:{name:'Bus',b:[51.35,8.46,46.45],h:[2.2,8.96,50.0,0.962]}}},
+ {id:'numbers',title:'Count the stars!',hint:'Drag each number onto the right group of stars!',won:'You counted all the stars!',
+  top:k=>`img/n-${k}-num.webp`,bottom:k=>`img/n-${k}-stars.webp`,ar:'399/757',vh:28,part:'number',whole:'stars',items:{
+  one:{name:'One',b:[17.29,67.64,65.41],h:[16.54,13.47,66.92,0.703]},
+  two:{name:'Two',b:[2.51,77.01,94.99],h:[12.66,22.19,74.69,0.774]},
+  three:{name:'Three',b:[4.89,57.6,90.23],h:[12.28,1.72,75.44,0.766]},
+  four:{name:'Four',b:[6.27,56.8,87.47],h:[7.64,1.32,84.71,0.867]}}},
+ {id:'shapes',title:'Find the shadow!',hint:'Drag each shape onto its shadow!',won:'You found every shadow!',
+  top:k=>`img/s-${k}-color.webp`,bottom:k=>`img/s-${k}-shadow.webp`,ar:'440/423',ghost:true,part:'shape',whole:'shadow',items:{
+  circle:{name:'Circle',b:[6.82,4.02,86.36],h:[6.14,3.55,87.73,0.982]},
+  square:{name:'Square',b:[9.77,8.27,80.45],h:[9.09,7.57,81.82,1.003]},
+  triangle:{name:'Triangle',b:[5.34,8.63,89.32],h:[3.86,7.68,92.27,1.134]},
+  star:{name:'Star',b:[3.52,5.56,92.95],h:[3.41,5.44,93.18,1.088]}}}
+];
+let G=GAMES[0],A=G.items;
+const headImg=k=>`<img src="${G.top(k)}" alt="" draggable="false">`;
+let K=Object.keys(A);const $=id=>document.getElementById(id);
+const tray=$('tray'),board=$('board'),win=$('win');
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S,sel=null,ac=null;
+
+function newRound(keep){
+  let heads=mix(K),bodies=mix(K);
+  while(heads.some((k,i)=>bodies[i]===k))heads=mix(K); // never start with a head right above its body
+  S={game:G.id,heads,bodies,done:[],stars:keep?S.stars:0};
+  sel=null;render();
+}
+function render(){
+  tray.innerHTML=S.heads.map(k=>S.done.includes(k)?'<span></span>':
+    `<button class="head" data-k="${k}" aria-label="${A[k].name} ${G.part}">${headImg(k)}</button>`).join('');
+  board.innerHTML=S.bodies.map(k=>{const d=S.done.includes(k),a=A[k];
+    return `<div class="col${d?' done':''}" data-k="${k}" aria-label="${d?a.name:G.whole}"><div class="stage" style="aspect-ratio:${G.ar};width:min(100%,calc(${G.vh||26}vh*${G.ar}));max-width:${G.max||230}px"><img class="body" src="${G.bottom(k)}" alt="" draggable="false" style="left:${a.b[0]}%;top:${a.b[1]}%;width:${a.b[2]}%"><div class="slot${d?' full':''}${G.ghost?' ghost':''}" style="left:${a.h[0]}%;top:${a.h[1]}%;width:${a.h[2]}%;aspect-ratio:${a.h[3]}">${d?headImg(k):'<b>?</b>'}</div></div><span class="sign">${a.name}</span></div>`}).join('');
+  board.classList.toggle('two',G.cols===2);
+  $('stars').textContent='⭐ '+S.stars;
+}
+function tone(f,d,type='sine',when=0){
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;
+   o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function say(w){try{const u=new SpeechSynthesisUtterance(w);u.rate=.9;u.pitch=1.3;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+function attempt(h,b){
+  const col=board.querySelector(`.col[data-k="${b}"]`);
+  if(S.done.includes(b))return back(h);
+  if(h===b){
+    S.done.push(h);S.stars++;sel=null;render();
+    const c=board.querySelector(`.col[data-k="${b}"]`);c.classList.add('ok');
+    [523,659,784].forEach((f,i)=>tone(f,.25,'triangle',i*.09));say(A[h].name+'!');
+    $('hint').textContent=['Great job!','Yes! That\'s right!','Super!','Well done!'][S.done.length%4];
+    if(S.done.length===K.length)setTimeout(celebrate,700);
+  }else{
+    col.classList.remove('no');void col.offsetWidth;col.classList.add('no');
+    tone(200,.18,'square');tone(150,.25,'square',.12);
+    $('hint').textContent='Oops! Try another one.';
+    back(h);
+  }
+}
+function back(h){
+  sel=null;
+  const el=tray.querySelector(`.head[data-k="${h}"]`);if(!el)return;
+  el.classList.remove('drag','sel');el.style.transform='';
+  el.classList.remove('back');void el.offsetWidth;el.classList.add('back');
+}
+function celebrate(){
+  [523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',i*.12));say('Hooray! You did it!');
+  const nx=GAMES[GAMES.indexOf(G)+1];$('wp').textContent=G.won;$('next').textContent=nx?'Next: '+nx.title:'Back to animals';win.classList.add('on');$('next').focus();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cs=['#ff5a8a','#ffd23f','#5cbf4a','#4fb3e8','#ff8c1a'];
+  for(let i=0;i<70;i++){const c=document.createElement('i');c.className='conf';
+    c.style.cssText=`left:${Math.random()*100}vw;background:${cs[i%5]};animation-duration:${1.8+Math.random()*1.8}s;animation-delay:${Math.random()*.6}s`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),4500)}
+}
+
+// Dragging (mouse and touch). A short tap selects the head instead; then tap a body.
+let drag=null;
+tray.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.head');if(!el)return;
+  e.preventDefault();tone(440,.06);
+  el.setPointerCapture(e.pointerId);
+  drag={el,k:el.dataset.k,x:e.clientX,y:e.clientY,moved:false};
+});
+tray.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<8)return;
+  drag.moved=true;drag.el.classList.add('drag');drag.el.classList.remove('sel');
+  drag.el.style.transform=`translate(${dx}px,${dy}px) scale(1.1)`;
+  const c=colAt(e.clientX,e.clientY);
+  board.querySelectorAll('.col').forEach(x=>x.classList.toggle('hot',x===c));
+});
+const end=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  board.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+  if(!d.moved){ // tap to pick
+    const was=sel===d.k;tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+    sel=was?null:d.k;if(sel){d.el.classList.add('sel');$('hint').textContent='Now tap the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}
+    return;
+  }
+  const c=e.type==='pointerup'&&colAt(e.clientX,e.clientY);
+  if(c)attempt(d.k,c.dataset.k);else back(d.k);
+};
+tray.addEventListener('pointerup',end);tray.addEventListener('pointercancel',end);
+function colAt(x,y){
+  for(const el of document.elementsFromPoint(x,y)){const c=el.closest&&el.closest('.col');if(c)return c}
+  return null;
+}
+board.addEventListener('click',e=>{const c=e.target.closest('.col');if(c&&sel)attempt(sel,c.dataset.k)});
+tray.addEventListener('keydown',e=>{const el=e.target.closest('.head');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();
+  tray.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel=el.dataset.k;el.classList.add('sel');$('hint').textContent='Now pick the '+A[sel].name.toLowerCase()+' '+G.whole+'!'}});
+$('again').addEventListener('click',()=>{win.classList.remove('on');$('hint').textContent=G.hint;newRound(true)});
+function openGame(i){
+  const g=GAMES[i];win.classList.remove('on');
+  G=g;A=g.items;K=Object.keys(A);
+  document.querySelector('h1').textContent=g.title;$('hint').textContent=g.hint;newRound(true);
+}
+$('next').addEventListener('click',()=>openGame((GAMES.indexOf(G)+1)%GAMES.length));
+
+// Install as an app (Android: native prompt; iPhone/iPad: Share > Add to Home Screen)
+{
+  const btn=$('inst'),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,framed=window!==window.top;
+  let deferred=null;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!standalone&&!framed){btn.classList.add('on')}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!framed)btn.classList.add('on')});
+  addEventListener('appinstalled',()=>btn.classList.remove('on'));
+  btn.addEventListener('click',async()=>{
+    if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;return}
+    $('steps').innerHTML=ios
+      ?'<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow up).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>'
+      :'<li>Open this page in <b>Chrome</b> (or your phone\'s browser).</li><li>Tap the <b>⋮ menu</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>';
+    $('howto').classList.add('on');$('gotit').focus();
+  });
+  $('gotit').addEventListener('click',()=>$('howto').classList.remove('on'));
+  if('serviceWorker' in navigator&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+$('play').addEventListener('click',()=>{tone(523,.15,'triangle');tone(784,.2,'triangle',.1);$('splash').classList.add('gone')});
+$('play').focus();
+
+const start=d=>{const g=d&&GAMES.find(x=>x.id===d.game);if(g&&d.heads&&d.bodies&&d.done){G=g;A=g.items;K=Object.keys(A);document.querySelector('h1').textContent=g.title;$('hint').textContent=g.hint;S=d;render();if(S.done.length===K.length)win.classList.add('on')}else newRound(false)};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

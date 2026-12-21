@@ -1,0 +1,24 @@
+{
+  "name": "Felix Game",
+  "short_name": "Felix Game",
+  "description": "Felix Game: drag each animal head onto the right body.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#8fdcff",
+  "theme_color": "#5cbf4a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
