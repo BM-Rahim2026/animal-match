@@ -35,11 +35,18 @@ const server=http.createServer((req,res)=>{
     await open('home','house');await capture('house');assert(await page.locator('[data-value="ocean"]').isDisabled());for(let i=0;i<4;i++)await act('decorate','mint');await page.locator('#win[open]').waitFor();assert.equal((await profile()).room.bed,'mint');
     await open('home','house');await capture('house-decorated');assert(await page.locator('.room-bed.theme-mint').count());
     await page.reload();await page.locator('#continueButton').tap();assert(await page.locator('.room-bed.theme-mint').count());
-    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v4');return(await c.keys()).length});assert(cache>=132);
-    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('#continueButton').tap();assert(await page.locator('.room-bed.theme-mint').count());
+    await open('feelings','feelings');await capture('feelings');s=await st();for(const k of s.order)await act('feeling',k);await page.locator('#win[open]').waitFor();
+    await open('learning','colors');await capture('colors');s=await st();for(const k of s.order)await act('color',k);await page.locator('#win[open]').waitFor();
+    await open('home','routine');await capture('routine');s=await st();for(const k of s.order)await act('morning',k);await page.locator('#win[open]').waitFor();
+    await open('art','artist');await capture('artist');await act('paper','pink');await act('sticker','flower');await act('place','0');
+    await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).placements.length,1);
+    await act('sticker','rainbow');await act('place','3');await page.locator('#win[open]').waitFor();assert.equal((await profile()).gallery.length,1);
+    await open('art','artist');await capture('artist-gallery');assert(await page.locator('.artist-gallery').count());
+    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v5');return(await c.keys()).length});assert(cache>=151);
+    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('#continueButton').tap();assert(await page.locator('.artist-gallery').count());
     await noOverflow();
     assert.equal(await page.locator('#adventureBoard img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).length),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS: Chromium touch-sized 390×844; all four new activity screens, tap interactions, reload/resume, persistent room, locked color, service worker and offline room assets; no horizontal overflow or page errors.');
+    console.log('PASS: Chromium touch-sized 390×844; all eight activity screens from phases 4 and 5, tap interactions, reload/resume, persistent room, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
   }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
