@@ -1,6 +1,7 @@
 // Versioned offline shell: only cache this app's own files.
-const C='felix-world-v4';
-const FILES=['./','index.html','world.css','adventures.css','explorations.css','home-play.css','games.js','adventures.js','explorations.js','home-play.js','world.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','img/logo.webp',
+const C='felix-world-v5';
+const FILES=['./','index.html','world.css','adventures.css','explorations.css','home-play.css','learning-play.css','games.js','adventures.js','explorations.js','home-play.js','learning-play.js','world.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','img/logo.webp',
+ ...['happy','sad','surprised','angry','red','yellow','blue','green','butterfly','rainbow','flower','heart','wake','brush','wash','dress'].map(k=>'img/learn/'+k+'.webp'),
  ...['banana','soap','brush','teddy','xylophone','drum','bell','maracas','locomotive','green-wagon','red-wagon','purple-wagon','bed','rug','lamp','plant'].map(k=>'img/home/'+k+'.webp'),
  ...['dog','cat','duck','cow','car','bus','firetruck','van','sponge','soap','spray','towel','strawberry','vanilla','chocolate','mint','cone','cherry','sprinkles','sundae','basket','blanket','sandwich','bottle'].map(k=>'img/play/'+k+'.webp'),
  ...['dog','cat','duck','cow'].map(k=>'audio/safari/'+k+'.mp3'),
