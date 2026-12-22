@@ -1,24 +1,15 @@
 {
-  "name": "Felix Game",
-  "short_name": "Felix Game",
-  "description": "Felix Game: drag each animal head onto the right body.",
+  "name": "Felix World",
+  "short_name": "Felix World",
+  "description": "Little adventures, big discoveries. Play, count, match and explore with Felix.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#8fdcff",
-  "theme_color": "#5cbf4a",
+  "background_color": "#fff9ee",
+  "theme_color": "#166b56",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
   ]
 }

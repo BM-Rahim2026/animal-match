@@ -1,0 +1,385 @@
+(() => {
+  'use strict';
+  const GAMES = window.FELIX_GAMES;
+  const GAME_META = {
+    animals:{name:'Animal matching',description:'Find the right heads',art:'img/c-lion-head.webp',sticker:'Lion'},
+    feed:{name:'Feed the animals',description:'Find each tasty treat',art:'img/e-panda.webp',sticker:'Panda'},
+    fruit:{name:'Fruit matching',description:'Put the fruit together',art:'img/f-apple-top.webp',sticker:'Apple'},
+    vehicles:{name:'Build a vehicle',description:'Join two vehicle parts',art:'img/v-firetruck-front.webp',sticker:'Fire truck'},
+    numbers:{name:'Count the stars',description:'Find the right number',art:'img/n-four-num.webp',sticker:'Number star'},
+    shapes:{name:'Shape shadows',description:'Find matching shapes',art:'img/s-star-color.webp',sticker:'Magic star'},
+    eggs:{name:'Surprise eggs',description:'Tap to hatch a baby',art:'img/g-dino-2.webp',sticker:'Baby dinosaur'}
+  };
+  const WORLDS = [
+    {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals and help feed them.',games:['animals','feed'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
+    {id:'orchard',name:'Fruit Garden',description:'Discover colorful, delicious fruits.',games:['fruit'],art:['img/f-apple-top.webp','img/f-pineapple-top.webp'],bg:'#ffedc6',border:'#eac57e'},
+    {id:'city',name:'Felix City',description:'Build vehicles and explore how they fit.',games:['vehicles'],art:['img/v-car-front.webp','img/v-bus-back.webp'],bg:'#cfeaff',border:'#a5c9ed'},
+    {id:'learning',name:'Learning Tree',description:'Play with numbers, stars and shapes.',games:['numbers','shapes'],art:['img/n-three-num.webp','img/s-star-color.webp'],bg:'#eadcf9',border:'#cbb5eb'},
+    {id:'dino',name:'Surprise Island',description:'Tap magical eggs and meet adorable babies.',games:['eggs'],art:['img/g-dino-2.webp','img/g-chick-0.webp'],bg:'#fce0dc',border:'#efb7a9'}
+  ];
+  const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
+  const STAGE_BY_SIZE = {2:STAGES.explorer.name,3:STAGES.adventurer.name,4:STAGES.genius.name};
+  const KEY = 'felix-world-profile-v1';
+  const $ = id => document.getElementById(id);
+  const screens = ['homeScreen','worldScreen','gameScreen','albumScreen'];
+  const tray = $('tray'), board = $('board');
+  const defaultSettings = () => ({difficulty:'auto',sound:true,voice:true,lessMotion:false});
+  const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,settings:defaultSettings()});
+  const validNumber = n => Number.isSafeInteger(n) && n >= 0;
+  function loadProfile(){
+    const p=freshProfile();
+    try {
+      const old=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(!old || old.version!==1) return p;
+      if(validNumber(old.stars)) p.stars=old.stars;
+      for(const g of GAMES){
+        if(validNumber(old.rounds?.[g.id]))p.rounds[g.id]=old.rounds[g.id];
+        if(old.stickers?.[g.id]===true)p.stickers[g.id]=true;
+        const session=old.sessions?.[g.id];
+        if(validSession(g,session))p.sessions[g.id]=session;
+      }
+      if(GAMES.some(g=>g.id===old.lastGame))p.lastGame=old.lastGame;
+      const o=old.settings||{};
+      if(o.difficulty==='auto'||Object.hasOwn(STAGES,o.difficulty))p.settings.difficulty=o.difficulty;
+      for(const k of ['sound','voice','lessMotion']) if(typeof o[k]==='boolean')p.settings[k]=o[k];
+    }catch(e){}
+    return p;
+  }
+  function validSession(g,s){
+    if(!s||s.game!==g.id||!Array.isArray(s.bodies)||!Array.isArray(s.done)||!Array.isArray(s.heads)) return false;
+    const known=Object.keys(g.items), keys=s.bodies;
+    if(keys.length<2||keys.length>known.length||new Set(keys).size!==keys.length||keys.some(k=>!known.includes(k)))return false;
+    if(s.done.length>=keys.length||new Set(s.done).size!==s.done.length||s.done.some(k=>!keys.includes(k)))return false;
+    if(g.mode==='tap')return s.heads.length===0 && s.taps && typeof s.taps==='object' && keys.every(k=>{
+      const n=s.taps[k]??0;return Number.isInteger(n)&&n>=0&&n<=3&&(s.done.includes(k)===(n===3));
+    });
+    return s.heads.length===keys.length&&new Set(s.heads).size===keys.length&&s.heads.every(k=>keys.includes(k));
+  }
+  let profile=loadProfile(), activeScreen='homeScreen', currentWorld=WORLDS[0], G=null, S=null, selected=null, drag=null, celebrationTimer=null, audioContext=null;
+  let newSticker=false, roundFinished=false;
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch(e){}}
+  function applyMotion(){document.documentElement.dataset.reduce=String(profile.settings.lessMotion)}
+  const motionOff=()=>profile.settings.lessMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function copy(s){return JSON.parse(JSON.stringify(s))}
+  function mix(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+  function countFor(g){
+    const mode=profile.settings.difficulty;
+    if(mode!=='auto')return Math.min(STAGES[mode].size,Object.keys(g.items).length);
+    const rounds=profile.rounds[g.id]||0;
+    return Math.min(rounds>=5?4:rounds>=2?3:2,Object.keys(g.items).length);
+  }
+  function homeStage(){
+    if(profile.settings.difficulty!=='auto')return STAGES[profile.settings.difficulty].name;
+    return 'Growing at your pace';
+  }
+  function tone(f,d,type='sine',when=0){
+    if(!profile.settings.sound)return;
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio)return;
+      audioContext=audioContext||new Audio();
+      if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+      const o=audioContext.createOscillator(),gain=audioContext.createGain(),t=audioContext.currentTime+when;
+      o.type=type;o.frequency.setValueAtTime(f,t);
+      gain.gain.setValueAtTime(.105,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.connect(gain).connect(audioContext.destination);o.start(t);o.stop(t+d);
+    }catch(e){}
+  }
+  function say(words,explicit=false){
+    if(!profile.settings.voice && !explicit)return;
+    try{
+      if(!window.speechSynthesis)return;
+      const u=new SpeechSynthesisUtterance(words);u.lang='en-US';u.rate=.88;u.pitch=1.13;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  const stopVoice=()=>{try{window.speechSynthesis?.cancel()}catch(e){}};
+  function updateStars(){$('totalStars').textContent=profile.stars.toLocaleString('en-US')}
+  function setScreen(id){
+    clearTimeout(celebrationTimer);celebrationTimer=null;
+    if($('win').open)$('win').close();
+    activeScreen=id;
+    for(const s of screens)$(s).hidden=s!==id;
+    window.scrollTo(0,0);
+    updateStars();
+  }
+  function gameById(id){return GAMES.find(g=>g.id===id)}
+  function worldFor(id){return WORLDS.find(w=>w.games.includes(id))||WORLDS[0]}
+  function setWorldColors(el,w){el.style.setProperty('--world-bg',w.bg);el.style.setProperty('--world-border',w.border)}
+  function showHome(){
+    stopVoice();setScreen('homeScreen');
+    $('homeStage').textContent=homeStage();
+    $('worldGrid').innerHTML=WORLDS.map(w=>{
+      const completed=w.games.every(id=>profile.stickers[id]);
+      return '<button class="world-card" data-world="'+w.id+'" aria-label="Explore '+w.name+'">'+
+        (completed?'<span class="completed" aria-label="World explored">🌟</span>':'')+
+        '<div class="art"><img src="'+w.art[0]+'" alt=""><img src="'+w.art[1]+'" alt=""></div><h3>'+w.name+'</h3>'+
+        '<footer><span>'+w.games.length+' game'+(w.games.length===1?'':'s')+'</span><strong aria-hidden="true">→</strong></footer></button>';
+    }).join('');
+    $('worldGrid').querySelectorAll('[data-world]').forEach(el=>setWorldColors(el,WORLDS.find(w=>w.id===el.dataset.world)));
+    const resume=profile.lastGame && profile.sessions[profile.lastGame];
+    $('continueButton').hidden=!resume;
+    if(resume)$('continueButton').textContent='▶ Continue '+GAME_META[resume.game].name.toLowerCase();
+  }
+  function showWorld(id){
+    stopVoice();currentWorld=WORLDS.find(w=>w.id===id)||WORLDS[0];
+    setScreen('worldScreen');
+    const w=currentWorld;
+    setWorldColors($('worldIntro'),w);
+    $('worldIntro').innerHTML='<div><h1>'+w.name+'</h1><p>'+w.description+'</p></div><img class="world-art" src="'+w.art[0]+'" alt="">';
+    $('worldGames').innerHTML=w.games.map(id=>{
+      const m=GAME_META[id],finished=profile.rounds[id]||0;
+      const progress=profile.sessions[id]?'Continue': 'Play';
+      return '<button class="game-card" data-game="'+id+'" aria-label="'+progress+' '+m.name+'">'+
+        '<img class="game-art" src="'+m.art+'" alt=""><div class="game-card-foot"><div><h2>'+m.name+'</h2><p>'+m.description+'</p>'+(finished?'<p>★ '+finished+' round'+(finished===1?'':'s')+' completed</p>':'')+'</div><span class="play-chip">'+progress+' ▶</span></div></button>';
+    }).join('');
+  }
+  function showAlbum(){
+    stopVoice();setScreen('albumScreen');
+    const n=GAMES.filter(g=>profile.stickers[g.id]).length;
+    $('stickerCount').textContent=n+' of '+GAMES.length+' stickers collected!';
+    $('stickerGrid').innerHTML=GAMES.map(g=>{
+      const m=GAME_META[g.id],earned=profile.stickers[g.id]===true;
+      return '<article class="sticker-card'+(earned?' earned':'')+'"><img src="'+m.art+'" alt="'+(earned?m.sticker:'Locked sticker')+'">'+
+        '<strong>'+m.sticker+'</strong><span>'+(earned?'Collected!':'Play '+m.name.toLowerCase())+'</span></article>';
+    }).join('');
+  }
+  function createRound(g){
+    const keys=mix(Object.keys(g.items)).slice(0,countFor(g));
+    const bodies=mix(keys);
+    let heads=[];
+    if(g.mode!=='tap'){
+      heads=mix(keys);
+      for(let i=0;i<12&&heads.some((k,j)=>k===bodies[j]);i++)heads=mix(keys);
+      if(heads.some((k,j)=>k===bodies[j]))heads=[...bodies.slice(1),bodies[0]];
+    }
+    return {game:g.id,bodies,heads,done:[],taps:{}};
+  }
+  function saveRound(){
+    if(!G||!S)return;
+    profile.lastGame=G.id;
+    if(!roundFinished&&S.done.length<S.bodies.length)profile.sessions[G.id]=copy(S);
+    else delete profile.sessions[G.id];
+    persist();
+  }
+  function openGame(id, fresh=false){
+    const g=gameById(id);if(!g)return;
+    stopVoice();clearTimeout(celebrationTimer);
+    G=g;currentWorld=worldFor(id);
+    const stored=profile.sessions[id];
+    S=(!fresh&&validSession(G,stored))?copy(stored):createRound(G);
+    roundFinished=false;newSticker=false;selected=null;drag=null;
+    setScreen('gameScreen');
+    $('gameBack').textContent='← '+currentWorld.name;
+    $('gameTitle').textContent=g.title;
+    $('hint').textContent=g.hint;
+    $('gameStage').textContent=STAGE_BY_SIZE[S.bodies.length]||'Explorer';
+    saveRound();render();tone(523,.14,'triangle');say(g.hint);
+  }
+  const headImage=k=>'<img src="'+G.top(k)+'" alt="" draggable="false">';
+  function stageWidth(){
+    const [w,h]=G.ar.split('/').map(Number);
+    return 'width:min(100%,'+((G.vh||26)*w/h).toFixed(2)+'vh);max-width:'+(G.max||230)+'px;aspect-ratio:'+G.ar;
+  }
+  function render(){
+    const n=S.bodies.length,done=S.done.length,isEgg=G.mode==='tap';
+    tray.hidden=isEgg;tray.style.setProperty('--items',n);
+    board.style.setProperty('--columns',G.cols===2?2:n);
+    board.style.setProperty('--small-columns',Math.min(2,n));
+    $('pips').innerHTML=Array.from({length:n},(_,i)=>'<span class="pip'+(i<done?' done':'')+'">'+(i<done?'★':'')+'</span>').join('');
+    $('pips').setAttribute('aria-label',done+' of '+n+' completed');
+    $('roundCount').textContent=done+' / '+n;
+    if(isEgg){
+      board.innerHTML=S.bodies.map(k=>{
+        const t=S.taps[k]||0,st=t>=3?2:t>=2?1:0,a=G.items[k];
+        return '<button class="col egg'+(t>=3?' done':'')+'" data-k="'+k+'" '+(t>=3?'disabled':'')+' aria-label="'+(t>=3?a.name:'Surprise egg, '+(3-t)+' taps to open')+'">'+
+          '<div class="stage" style="'+stageWidth()+'"><img class="eggimg" src="'+G.img(k,st)+'" alt="" draggable="false"></div><span class="sign">'+a.name+'</span></button>';
+      }).join('');
+    }else{
+      tray.innerHTML=S.heads.map(k=>{
+        if(S.done.includes(k))return '<span aria-hidden="true"></span>';
+        const a=G.items[k];
+        return '<button class="piece" data-k="'+k+'" aria-pressed="false" aria-label="'+(a.food||a.name+' '+G.part)+'">'+headImage(k)+'</button>';
+      }).join('');
+      board.innerHTML=S.bodies.map(k=>{
+        const d=S.done.includes(k),a=G.items[k];
+        const sl='left:'+a.h[0]+'%;top:'+a.h[1]+'%;width:'+a.h[2]+'%;aspect-ratio:'+a.h[3];
+        const body='left:'+a.b[0]+'%;top:'+a.b[1]+'%;width:'+a.b[2]+'%';
+        return '<button type="button" class="col'+(d?' done':'')+'" data-k="'+k+'" '+(d?'disabled':'')+' aria-label="'+a.name+(d?', complete':', '+G.whole)+'">'+
+          '<div class="stage" style="'+stageWidth()+'"><img class="body" src="'+G.bottom(k)+'" alt="" draggable="false" style="'+body+'"><div class="slot'+(d?' full':'')+(G.ghost?' ghost':'')+'" style="'+sl+'">'+(d?headImage(k):'<b aria-hidden="true">?</b>')+'</div></div><span class="sign">'+a.name+'</span></button>';
+      }).join('');
+    }
+    updateStars();
+  }
+  function selectPiece(k){
+    if(!S||S.done.includes(k)||roundFinished)return;
+    const same=selected===k;
+    tray.querySelectorAll('.piece').forEach(el=>{el.classList.remove('sel');el.setAttribute('aria-pressed','false')});
+    selected=same?null:k;
+    const el=tray.querySelector('[data-k="'+k+'"]');
+    if(selected&&el){
+      el.classList.add('sel');el.setAttribute('aria-pressed','true');
+      const a=G.items[k];
+      $('hint').textContent=G.tap?G.tap(a):'Now find the '+a.name.toLowerCase()+' '+G.whole+'!';
+      tone(440,.07);
+    }else $('hint').textContent=G.hint;
+  }
+  function returnPiece(k){
+    selected=null;
+    tray.querySelectorAll('.sel').forEach(el=>{el.classList.remove('sel');el.setAttribute('aria-pressed','false')});
+    const el=tray.querySelector('[data-k="'+k+'"]');
+    if(el){el.classList.remove('drag','back');el.style.transform='';void el.offsetWidth;el.classList.add('back')}
+  }
+  function spark(el){
+    if(!el||motionOff())return;
+    const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,colors=['#f67788','#ffd663','#73cc9d','#6ba9ed','#bc9ce8'];
+    for(let i=0;i<12;i++){
+      const p=document.createElement('i'),a=i/12*Math.PI*2,d=35+Math.random()*65;
+      p.className='spark';p.style.cssText='left:'+cx+'px;top:'+cy+'px;background:'+colors[i%colors.length]+';--x:'+Math.cos(a)*d+'px;--y:'+Math.sin(a)*d+'px';
+      document.body.append(p);setTimeout(()=>p.remove(),850);
+    }
+  }
+  function completeRound(){
+    if(roundFinished)return;
+    roundFinished=true;
+    profile.rounds[G.id]=(profile.rounds[G.id]||0)+1;
+    newSticker=profile.stickers[G.id]!==true;
+    profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
+    celebrationTimer=setTimeout(showWin,650);
+  }
+  function correct(k){
+    S.done.push(k);profile.stars++;selected=null;
+    saveRound();render();
+    const c=board.querySelector('[data-k="'+k+'"]');
+    if(c){c.classList.add('ok');spark(c)}
+    [523,659,784].forEach((f,i)=>tone(f,.24,'triangle',i*.09));
+    const a=G.items[k],message=G.cheer?G.cheer(a):['Great job!','Yes! That is right!','Super!','Well done!'][((S.done.length-1)%4)];
+    $('hint').textContent=message;say(G.cheer?G.cheer(a):a.name+'!');
+    if(S.done.length===S.bodies.length)completeRound();
+  }
+  function attempt(h,b){
+    if(roundFinished||!S||S.done.includes(h)||S.done.includes(b)||activeScreen!=='gameScreen'){returnPiece(h);return}
+    if(h===b){correct(h);return}
+    const c=board.querySelector('[data-k="'+b+'"]');
+    if(c){c.classList.remove('no');void c.offsetWidth;c.classList.add('no')}
+    tone(349,.15,'sine');tone(440,.18,'sine',.1);
+    $('hint').textContent='Almost! Try another one.';
+    returnPiece(h);
+  }
+  function tapEgg(k){
+    if(roundFinished||S.done.includes(k))return;
+    const t=(S.taps[k]||0)+1;if(t>3)return;
+    S.taps[k]=t;
+    tone(275,.09,'triangle');if(t===2)tone(180,.13,'triangle',.1);
+    if(t===3){correct(k);const el=board.querySelector('[data-k="'+k+'"] .eggimg');el?.classList.add('hatch');$('hint').textContent='It is a '+G.items[k].name.toLowerCase()+'!';return}
+    saveRound();render();
+    board.querySelector('[data-k="'+k+'"] .eggimg')?.classList.add(t===1?'wob':'wob2');
+    $('hint').textContent=t===1?'Tap again!':'It is cracking! One more tap!';
+  }
+  function showWin(){
+    if(activeScreen!=='gameScreen'||!roundFinished)return;
+    const w=worldFor(G.id),next=w.games[w.games.indexOf(G.id)+1];
+    $('winTitle').textContent='Wonderful!';
+    $('winText').textContent=G.won+' You earned '+S.bodies.length+' stars this round.';
+    $('winSticker').hidden=!newSticker;
+    if(newSticker)$('winSticker').innerHTML='<img src="'+GAME_META[G.id].art+'" alt=""><strong>New sticker!<br>'+GAME_META[G.id].sticker+'</strong>';
+    $('nextGame').hidden=!next;
+    if(next)$('nextGame').textContent='Next: '+GAME_META[next].name;
+    if(!$('win').open)$('win').showModal();
+    [523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',i*.11));say('Hooray! You did it!');
+  }
+  tray.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('.piece');if(!el||roundFinished||drag||(e.pointerType==='mouse'&&e.button!==0))return;
+    e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
+    drag={el,k:el.dataset.k,x:e.clientX,y:e.clientY,moved:false,pointerId:e.pointerId};
+  });
+  function targetAt(x,y){
+    for(const el of document.elementsFromPoint(x,y)){
+      const c=el.closest?.('.col');if(c&&!c.disabled&&board.contains(c))return c;
+    }return null;
+  }
+  tray.addEventListener('pointermove',e=>{
+    if(!drag||drag.pointerId!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<8)return;
+    drag.moved=true;drag.el.classList.add('drag');drag.el.classList.remove('sel');
+    drag.el.style.transform='translate('+dx+'px,'+dy+'px) scale(1.08)';
+    const c=targetAt(e.clientX,e.clientY);
+    board.querySelectorAll('.col').forEach(x=>x.classList.toggle('hot',x===c));
+  });
+  function dragEnd(e){
+    if(!drag||drag.pointerId!==e.pointerId)return;
+    const d=drag;drag=null;board.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));
+    if(e.type==='pointercancel'){returnPiece(d.k);return}
+    if(!d.moved){selectPiece(d.k);return}
+    const target=targetAt(e.clientX,e.clientY);
+    if(target)attempt(d.k,target.dataset.k);else returnPiece(d.k);
+  }
+  tray.addEventListener('pointerup',dragEnd);tray.addEventListener('pointercancel',dragEnd);
+  tray.addEventListener('click',e=>{const el=e.target.closest('.piece');if(el&&e.detail===0)selectPiece(el.dataset.k)});
+  board.addEventListener('click',e=>{
+    const el=e.target.closest('.col');if(!el||el.disabled)return;
+    if(G.mode==='tap')tapEgg(el.dataset.k);else if(selected)attempt(selected,el.dataset.k);
+  });
+  $('worldGrid').addEventListener('click',e=>{const el=e.target.closest('[data-world]');if(el){showWorld(el.dataset.world);tone(659,.14,'triangle')}});
+  $('worldGames').addEventListener('click',e=>{const el=e.target.closest('[data-game]');if(el)openGame(el.dataset.game)});
+  $('brand').addEventListener('click',showHome);
+  $('worldBack').addEventListener('click',showHome);
+  $('gameBack').addEventListener('click',()=>showWorld(currentWorld.id));
+  $('albumButton').addEventListener('click',showAlbum);
+  $('albumBack').addEventListener('click',showHome);
+  $('continueButton').addEventListener('click',()=>{if(profile.lastGame)openGame(profile.lastGame)});
+  $('listen').addEventListener('click',()=>{if(G)say(G.hint,true)});
+  $('playAgain').addEventListener('click',()=>openGame(G.id,true));
+  $('nextGame').addEventListener('click',()=>{const games=worldFor(G.id).games;const id=games[games.indexOf(G.id)+1];if(id)openGame(id)});
+  $('winWorld').addEventListener('click',showHome);
+  $('win').addEventListener('cancel',e=>{e.preventDefault();showHome()});
+  const phrases=['Hi, little explorer!','Banana dance! Ha ha!','I wonder what is inside that egg!','You are my adventure buddy!','Let us find something surprising!'];
+  let phraseIndex=0;
+  $('felixButton').addEventListener('click',()=>{
+    const message=phrases[phraseIndex++%phrases.length];
+    $('felixMessage').textContent=message;say(message);tone(784,.16,'triangle');
+    const el=$('felixButton');el.classList.remove('happy');void el.offsetWidth;el.classList.add('happy');
+    spark(el);
+  });
+  let gateResult=0;
+  $('parentsButton').addEventListener('click',()=>{
+    stopVoice();
+    const a=5+Math.random()*5|0,b=3+Math.random()*5|0;gateResult=a+b;
+    $('gateQuestion').textContent=a+' + '+b+' = ?';$('gateAnswer').value='';$('gateError').textContent='';
+    $('parentGate').showModal();$('gateAnswer').focus();
+  });
+  $('gateForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(Number($('gateAnswer').value)!==gateResult){$('gateError').textContent='Please try again.';$('gateAnswer').select();return}
+    $('parentGate').close();
+    $('difficulty').value=profile.settings.difficulty;
+    for(const k of ['sound','voice','lessMotion'])$(k).checked=profile.settings[k];
+    $('installHelp').hidden=true;
+    $('parentSettings').showModal();
+  });
+  $('gateCancel').addEventListener('click',()=>$('parentGate').close());
+  $('difficulty').addEventListener('change',e=>{profile.settings.difficulty=e.target.value;persist();$('homeStage').textContent=homeStage()});
+  for(const k of ['sound','voice','lessMotion'])$(k).addEventListener('change',e=>{
+    profile.settings[k]=e.target.checked;persist();applyMotion();if(k==='voice'&&!e.target.checked)stopVoice();
+  });
+  $('settingsDone').addEventListener('click',()=>$('parentSettings').close());
+  $('resetProgress').addEventListener('click',()=>{
+    if(!confirm('Reset all saved stars, stickers and games on this device? This cannot be undone.'))return;
+    const settings=profile.settings;profile=freshProfile();profile.settings=settings;G=null;S=null;persist();$('parentSettings').close();showHome();
+  });
+  let installPrompt=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+  window.addEventListener('appinstalled',()=>{$('installHelp').textContent='Felix World is installed!';$('installHelp').hidden=false;installPrompt=null});
+  $('installButton').addEventListener('click',async()=>{
+    if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){
+      $('installHelp').textContent='Felix World is already installed.';$('installHelp').hidden=false;return;
+    }
+    if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice}catch(e){}installPrompt=null;return}
+    const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    $('installHelp').textContent=ios?'Open in Safari, tap Share, then Add to Home Screen.':'Open in Chrome or your phone browser, tap the menu, then Install app or Add to Home screen.';
+    $('installHelp').hidden=false;
+  });
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  applyMotion();showHome();
+})();
