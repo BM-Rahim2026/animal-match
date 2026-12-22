@@ -1,0 +1,69 @@
+/* Phase 3: listen, wash, stack and pack. No timed challenges. */
+.adventure-safari{background:linear-gradient(145deg,#e6f3d6,#c7eccc);border-color:#b7d6a7}
+.safari-toolbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.sound-button{display:flex;align-items:center;gap:10px;min-width:145px;min-height:59px;justify-content:center;background:#fff4c7;border-color:#e9cf83;box-shadow:0 4px 0 #e6cd85}
+.sound-symbol{font-size:25px}
+.hint-button{min-height:48px;background:white;padding:7px 12px;font-size:14px}
+.quiet-hint{max-width:210px;font-size:13px;color:#36634a;padding:5px}
+.explore-grid{display:grid;grid-template-columns:repeat(var(--choice-count,2),minmax(0,1fr));gap:11px;align-content:center;flex:1}
+.explore-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:15px;min-height:120px}
+.explore-card-art{width:100%;height:clamp(85px,17vh,150px);object-fit:contain}
+.explore-card.collected{background:#ecf7df;box-shadow:none;border-color:#c5dfb4}
+.explore-finale{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1;text-align:center;min-height:200px}
+.finale-art{height:clamp(145px,30vh,255px);width:75%;object-fit:contain;animation:pop .55s}
+.explore-finale h2{font-size:clamp(21px,4.4vw,32px)}
+.clean-stars{color:#dba824;font-size:26px}
+.adventure-wash{background:linear-gradient(150deg,#d7f3fd,#dceafc);border-color:#ace0ed}
+.wash-steps{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.wash-step{padding:6px 13px;border-radius:25px;background:#fff8;color:#527185;font-size:12px;font-weight:900;border:2px solid #c9deeb;text-transform:capitalize}
+.wash-step.active{color:#135e6c;background:#fff;border-color:#58bacf;box-shadow:0 3px 0 #91d7e5}
+.wash-bay{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;position:relative;min-height:200px;background:linear-gradient(#ffffff6b,#ffffff31 72%,#8dcfef72 72%);border:2px solid #d0e6f2;border-radius:22px}
+.wash-vehicle{width:min(88%,430px);position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+.wash-car{width:100%;max-height:clamp(145px,30vh,270px);object-fit:contain;filter:drop-shadow(0 7px 4px #4c90b542)}
+.wash-bay>strong{font-size:clamp(16px,3vw,22px);margin-top:7px;background:#fff9;padding:4px 10px;border-radius:12px}
+.mud-spot{position:absolute;z-index:3;min-height:44px;min-width:44px;width:clamp(44px,10vw,62px);height:clamp(44px,10vw,62px);padding:0;border:2px solid #6d432a;background:radial-gradient(circle at 29% 25%,#c28c56 0 16%,#9d683d 17% 55%,#8b5731 56% 100%);box-shadow:0 2px 1px #58361c66;border-radius:55% 42% 52% 46%;transform:translate(-50%,-50%);color:#ffe0b0;font-size:18px;touch-action:manipulation}
+.mud-spot:active{transform:translate(-50%,-50%) scale(.94)!important}
+.spot-0{left:25%;top:54%}.spot-1{left:46%;top:43%}.spot-2{left:64%;top:60%}.spot-3{left:77%;top:43%}
+.wash-suds{position:absolute;inset:14% 10% 22%;pointer-events:none}
+.sud{position:absolute;width:clamp(24px,6vw,48px);height:clamp(24px,6vw,48px);border-radius:50%;background:#fffdf9dc;box-shadow:inset -5px -5px #b7e6f1;border:2px solid white}
+.sud-0{left:6%;top:45%}.sud-1{left:24%;top:18%}.sud-2{left:41%;top:46%}.sud-3{left:57%;top:13%}.sud-4{left:72%;top:48%}.sud-5{left:85%;top:17%}
+.water-drops{position:absolute;left:6%;right:6%;top:25%;font-size:clamp(27px,7vw,52px);text-align:center;pointer-events:none;animation:bob 1.6s ease-in-out infinite;opacity:.85}
+.wash-tools{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.wash-soap{width:48px;height:60px;object-fit:contain}.wash-action{display:flex;align-items:center;justify-content:center;gap:9px;min-width:128px;background:#fff7cc;border-color:#e9d68b;box-shadow:0 4px 0 #e9d68b}
+.wash-tool{width:53px;height:50px;object-fit:contain}
+.spot-counter{background:#fff9;padding:5px 9px;font-size:13px;border-radius:20px;color:#356d81}
+.adventure-icecream{background:linear-gradient(140deg,#ffe8f1,#fff1c9);border-color:#edc4d0}
+.ice-layout{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;align-items:center;flex:1}
+.ice-creation{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:radial-gradient(ellipse,#ffffffbd,#fff0 75%);border-radius:21px;padding:16px 8px 10px;position:relative}
+.scoop-stack{position:relative;display:flex;flex-direction:column;align-items:center;z-index:2}
+.stack-scoop{width:clamp(77px,16vw,127px);height:clamp(50px,9vw,86px);object-fit:contain;margin-bottom:-17%;filter:drop-shadow(0 2px 1px #633d3b1f);animation:pop .28s}
+.stack-cone{width:clamp(88px,20vw,145px);height:clamp(102px,25vw,166px);object-fit:contain;z-index:1;filter:drop-shadow(0 4px 2px #80503822)}
+.ice-options{display:flex;flex-direction:column;gap:12px;align-items:center;min-width:0}
+.ice-choices,.topping-choices{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ice-choices .explore-card,.topping-choices .explore-card{border-color:#ebc9ce;box-shadow:0 4px 0 #eeced2;min-height:85px;font-size:13px;padding:5px}
+.ice-choices .explore-card-art,.topping-choices .explore-card-art{height:clamp(47px,10vh,93px)}
+.ice-cherry{position:relative;width:42px;height:44px;object-fit:contain;margin:0 0 -13px;z-index:3;animation:pop .35s}
+.ice-sprinkles{position:absolute;top:8px;left:15%;right:15%;height:24px;z-index:3;pointer-events:none}
+.sprinkle{position:absolute;width:9px;height:4px;border-radius:8px;transform:rotate(25deg);background:#d54a7c}
+.sprinkle-0{left:8%;top:39%}.sprinkle-1{left:35%;top:3%;background:#48caca}.sprinkle-2{left:55%;top:48%;background:#f4c138}.sprinkle-3{left:72%;top:6%;background:#5d8ee2}.sprinkle-4{left:29%;top:71%;background:#a05ac9}.sprinkle-5{left:84%;top:62%;background:#e45790}
+.adventure-picnic{background:linear-gradient(#d1f0ff,#e9f8d9 45%,#c9eaa9);border-color:#b0d7a4}
+.picnic-finale{flex:1;position:relative;min-height:240px;text-align:center;padding:15px 0 8px;background:radial-gradient(ellipse at center,#fff9,#fff0);overflow:hidden}
+.picnic-felix{height:172px;margin:auto;object-fit:contain;animation:jump .5s;position:relative;z-index:2}
+.picnic-basket{position:absolute;height:100px;left:6%;bottom:10px;z-index:2;object-fit:contain}
+.picnic-blanket{position:absolute;height:90px;left:50%;bottom:0;transform:translateX(-50%);object-fit:contain}
+.picnic-sandwich{position:absolute;height:82px;right:7%;bottom:13px;z-index:2;object-fit:contain}
+.picnic-finale h2{position:relative;z-index:3;margin:3px auto 0;font-size:clamp(21px,4vw,30px);background:#fff8;border-radius:20px;width:max-content;padding:3px 10px}
+.sandwich-slots{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.sandwich-slot{display:grid;place-items:center;border:2px dashed #a9c491;border-radius:15px;background:#fffb;width:clamp(54px,12vw,82px);height:clamp(58px,13vw,88px);color:#83a471;font-size:26px}
+.packed-sandwich{width:90%;height:90%;object-fit:contain;animation:pop .3s}
+.pack-button{display:flex;align-items:center;justify-content:center;gap:9px;background:#fff5d6;border-color:#eacc86;box-shadow:0 4px 0 #ead295;min-height:72px}
+.pack-icon{height:50px;width:58px;object-fit:contain}
+@media(max-width:670px){
+  .explore-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .explore-card{font-size:13px;padding:7px;min-height:98px}.explore-card-art{height:clamp(70px,14vh,113px)}
+  .safari-toolbar{gap:7px}.sound-button{min-width:126px;padding:7px}.hint-button{padding:6px 8px}
+  .wash-bay{min-height:170px}.wash-car{max-height:200px}.wash-vehicle{width:94%}.wash-tools{gap:6px}.wash-action{min-width:120px}.mud-spot{width:44px;height:44px}.wash-tool{height:44px;width:44px}
+  .ice-layout{grid-template-columns:1fr;gap:9px}.ice-creation{min-height:130px;padding:7px}.stack-scoop{width:85px;height:51px;margin-bottom:-12px}.stack-cone{width:96px;height:100px}.ice-options{gap:8px}.ice-choices,.topping-choices{gap:7px}.ice-choices .explore-card-art,.topping-choices .explore-card-art{height:48px}.ice-choices .explore-card{min-height:73px}
+  .ice-cherry{width:32px;height:31px;margin-bottom:-8px}.picnic-felix{height:140px}.picnic-basket{height:72px}.picnic-blanket{height:69px}.picnic-sandwich{height:60px}
+}
+@media(max-height:620px) and (orientation:landscape){.ice-layout{grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr)}.ice-creation{min-height:170px}.stack-scoop{height:42px;width:74px;margin-bottom:-10px}.stack-cone{height:75px;width:77px}.wash-car{max-height:150px}.wash-bay{min-height:160px}}

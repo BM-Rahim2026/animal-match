@@ -1,11 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),adventureCode=fs.readFileSync('adventures.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
+const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),adventureCode=fs.readFileSync('adventures.js','utf8'),explorationCode=fs.readFileSync('explorations.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
 for(const m of appCode.matchAll(/\$\('([^']+)'\)/g))assert(ids.includes(m[1]),'Missing HTML element '+m[1]);
 const stored=new Map();
 function runtime(){
-  let timers=new Map(),tid=0,pointTarget=null;
+  let timers=new Map(),tid=0,pointTarget=null,played=[];
   class Node{
     constructor(id='',data={},classes=''){this.id=id;this.dataset=data;this.classes=new Set(classes.split(/\s+/).filter(Boolean));this.children=[];this.attrs={};this.handlers={};this.hidden=false;this.open=false;this.disabled=false;this.style={setProperty:(k,v)=>{this.style[k]=v}};this.classList={add:(...a)=>a.forEach(c=>this.classes.add(c)),remove:(...a)=>a.forEach(c=>this.classes.delete(c)),contains:c=>this.classes.has(c),toggle:(c,v)=>{if(v)this.classes.add(c);else this.classes.delete(c)}}}
     set innerHTML(v){this._html=v;this.children=[];for(const tag of v.matchAll(/<button\b[^>]*>/g)){const attrs=Object.fromEntries([...tag[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));let data={};Object.keys(attrs).filter(k=>k.startsWith('data-')).forEach(k=>data[k.slice(5)]=attrs[k]);const el=new Node('',data,attrs.class||'');el.disabled=/\sdisabled(?:\s|>)/.test(tag[0]);el.attrs=attrs;this.children.push(el)}}
@@ -24,8 +24,8 @@ function runtime(){
   const document={getElementById:id=>nodes[id]??null,documentElement:new Node(),body:{append(){}},elementsFromPoint:()=>pointTarget?[pointTarget]:[],createElement:()=>new Node()};
   const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
   const wnd={scrollTo(){},addEventListener(){},speechSynthesis:{cancel(){},speak(){}},};
-  const ctx=vm.createContext({window:wnd,document,localStorage,navigator:{serviceWorker:{register:()=>Promise.resolve()}},matchMedia:()=>({matches:true}),SpeechSynthesisUtterance:function(){},speechSynthesis:wnd.speechSynthesis,setTimeout:fn=>{timers.set(++tid,fn);return tid},clearTimeout:id=>timers.delete(id),confirm:()=>true,console});
-  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(adventureCode,ctx,{filename:'adventures.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
+  const ctx=vm.createContext({window:wnd,document,localStorage,navigator:{serviceWorker:{register:()=>Promise.resolve()}},matchMedia:()=>({matches:true}),Audio:function(url){this.play=()=>{played.push(url);return Promise.resolve()};this.pause=()=>{}},SpeechSynthesisUtterance:function(){},speechSynthesis:wnd.speechSynthesis,setTimeout:fn=>{timers.set(++tid,fn);return tid},clearTimeout:id=>timers.delete(id),confirm:()=>true,console});
+  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(adventureCode,ctx,{filename:'adventures.js'});vm.runInContext(explorationCode,ctx,{filename:'explorations.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
   const n=id=>nodes[id];
   function click(id){n(id).emit('click')}
   function clickChild(id,key,value){const t=n(id).children.find(x=>x.dataset[key]===value);assert(t,'Missing '+id+' '+value);n(id).emit('click',{target:t})}
@@ -35,11 +35,11 @@ function runtime(){
   function adventure(action,value){const el=n('adventureBoard').children.find(x=>x.dataset.action===action&&x.dataset.value===value);assert(el,'Adventure choice missing '+action+' '+value);n('adventureBoard').emit('click',{target:el})}
   function flush(){const ts=[...timers.values()];timers.clear();ts.forEach(f=>f())}
   function finish(){while(n('tray').children.length){const k=n('tray').children[0].dataset.k;pick(k);target(k)}flush();assert(n('win').open,'Win dialog not shown')}
-  return {n,open,click,pick,target,adventure,finish,flush,drag(k){const el=n('tray').children.find(x=>x.dataset.k===k);pointTarget=n('board').children.find(x=>x.dataset.k===k);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointermove',{target:el,clientX:100,clientY:200});n('tray').emit('pointerup',{target:el,clientX:100,clientY:200});pointTarget=null}};
+  return {n,open,click,pick,target,adventure,finish,flush,played,drag(k){const el=n('tray').children.find(x=>x.dataset.k===k);pointTarget=n('board').children.find(x=>x.dataset.k===k);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointermove',{target:el,clientX:100,clientY:200});n('tray').emit('pointerup',{target:el,clientX:100,clientY:200});pointTarget=null}};
 }
 let r=runtime();
 const profile=()=>JSON.parse(stored.get('felix-world-profile-v1'));
-assert.equal(r.n('worldGrid').children.length,6);
+assert.equal(r.n('worldGrid').children.length,8);
 r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
 let k=r.n('tray').children[0].dataset.k;
 let w=r.n('board').children.find(t=>t.dataset.k!==k).dataset.k;
@@ -60,7 +60,7 @@ for(const [world,id] of [['jungle','feed'],['orchard','fruit'],['city','vehicles
   else r.finish();
   r.click('winWorld');
 }
-r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 11 stickers collected!');
+r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 15 stickers collected!');
 r.click('brand');
 // Four new play modes: progress, no negative stars, no repeat-outfit farming.
 r.open('city','dress');
@@ -86,7 +86,37 @@ r=runtime();r.click('continueButton');assert.equal(special().storyCount,1);
 r.adventure('add-balloon','balloons');assert.equal(profile().stars,before+2);
 r.adventure('party-choice','gift');r.flush();assert(r.n('win').open);assert.equal(profile().stars,before+3);
 assert.equal(profile().stickers.birthday,true);
-r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'11 of 11 stickers collected!');
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'11 of 15 stickers collected!');
+// Phase 3: listen, wash, stack, and pack; all start at the two-choice stage.
+r.click('brand');r.open('farm','safari');st=special();assert.equal(st.challengeSize,2);before=profile().stars;
+r.adventure('listen','sound');assert.equal(r.played[0],'audio/safari/'+st.order[0]+'.mp3');
+r.adventure('animal',st.bodies.find(k=>k!==st.order[0]));assert.equal(profile().stars,before);
+r.adventure('hint','picture');assert.equal(special().hintVisible,true);
+r=runtime();r.click('continueButton');assert.equal(special().hintVisible,true);
+r.adventure('animal',st.order[0]);assert.equal(profile().stars,before+1);assert.equal(special().hintVisible,false);
+r.adventure('animal',st.order[1]);r.flush();assert(r.n('win').open);assert.equal(profile().stickers.safari,true);
+r.click('winWorld');
+r.open('city','wash');st=special();assert.equal(st.challengeSize,2);before=profile().stars;
+r.adventure('scrub','0');assert.equal(profile().stars,before);assert.equal(special().cleaned.length,1);
+r=runtime();r.click('continueButton');assert.equal(special().cleaned.length,1);
+r.adventure('scrub','next');assert.equal(special().washStage,'rinse');
+r.adventure('rinse','water');assert.equal(special().washStage,'dry');assert.equal(profile().stars,before);
+r.adventure('dry','towel');assert.equal(profile().stars,before+1);
+r.adventure('scrub','next');r.adventure('scrub','next');r.adventure('rinse','water');r.adventure('dry','towel');r.flush();
+assert(r.n('win').open);assert.equal(profile().stickers.wash,true);r.click('winWorld');
+r.open('cafe','icecream');st=special();before=profile().stars;assert.equal(st.challengeSize,2);assert.equal(st.bodies.length,3);
+r.adventure('scoop',st.choices.find(k=>k!==st.order[0]));assert.equal(profile().stars,before);
+r.adventure('scoop',st.order[0]);assert.equal(profile().stars,before+1);
+r=runtime();r.click('continueButton');assert.equal(special().done.length,1);
+r.adventure('scoop',st.order[1]);r.adventure('topping','cherry');r.flush();
+assert(r.n('win').open);assert.equal(profile().stars,before+3);assert.equal(profile().stickers.icecream,true);r.click('winWorld');
+r.open('farm','picnic');st=special();before=profile().stars;assert.equal(st.challengeSize,2);
+r.adventure('picnic-choice',st.options.basket.find(k=>k!=='basket'));assert.equal(profile().stars,before);
+r.adventure('picnic-choice','basket');r.adventure('pack','sandwich');assert.equal(special().packed,1);
+r=runtime();r.click('continueButton');assert.equal(special().packed,1);
+r.adventure('pack','sandwich');r.adventure('picnic-choice','blanket');r.flush();
+assert(r.n('win').open);assert.equal(profile().stars,before+3);assert.equal(profile().stickers.picnic,true);
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'15 of 15 stickers collected!');
 r.click('parentsButton');assert(r.n('parentGate').open);
 let [a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);
 r.n('gateAnswer').value=a+b; r.n('gateForm').emit('submit');assert(r.n('parentSettings').open);
@@ -98,7 +128,8 @@ let prev=profile().stars;k=r.n('tray').children[0].dataset.k;r.drag(k);assert.eq
 assert.equal(profile().settings.difficulty,'explorer');assert.equal(profile().settings.sound,false);assert.equal(profile().settings.lessMotion,true);
 r.click('brand');r.click('parentsButton');[a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);r.n('gateAnswer').value=a+b;r.n('gateForm').emit('submit');r.n('difficulty').value='genius';r.n('difficulty').emit('change');r.click('settingsDone');
 r.open('playground','birthday');assert.equal(special().challengeSize,4);assert.equal(special().options.cake.length,4);assert.equal(special().bodies.length,3);
-console.log('PASS: simulated UI events for all eleven games; correct/wrong match, adaptive 2→3→4, pause/resume, eleven stickers, parent options, drag, outfits, hidden friends, bubbles, birthday sequence and balloon resume.');
+for(const [world,id] of [['farm','safari'],['city','wash'],['cafe','icecream'],['farm','picnic']]){r.click('brand');r.open(world,id);assert.equal(special().challengeSize,4);if(id==='safari')assert.match(r.n('adventureBoard').innerHTML,/Sound is off/);if(id==='icecream')assert.equal(special().bodies.length,5);if(id==='picnic')assert.equal(special().options.basket.length,4)}
+console.log('PASS: simulated UI events for all fifteen games; correct/wrong match, adaptive 2→3→4, pause/resume, fifteen stickers, parent options, drag, outfits, hidden friends, bubbles, birthday, safari audio and hint, three-stage wash, ice cream stacking and topping, and picnic resume.');
 const offlineFiles=vm.runInNewContext(fs.readFileSync('sw.js','utf8')+'\nFILES',{self:{addEventListener(){}}});
 assert.equal(new Set(offlineFiles).size,offlineFiles.length);
 for(const path of offlineFiles)assert(fs.existsSync(path==='./'?'index.html':path),'Missing cached resource: '+path);
@@ -114,5 +145,15 @@ stored.set('felix-world-profile-v1', JSON.stringify({
 r=runtime();assert.equal(r.n('totalStars').textContent,'9');
 r.click('continueButton');assert.equal(r.n('roundCount').textContent,'1 / 2');
 assert.equal(profile().stickers.animals,true);assert.equal(profile().rounds.animals,2);
-r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'1 of 11 stickers collected!');
+r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'1 of 15 stickers collected!');
 console.log('PASS: phase-one profile migration preserves stars, stickers and unfinished round.');
+// Upgrade a profile created by phase 2, including its unfinished party adventure.
+stored.set('felix-world-profile-v1', JSON.stringify({
+  version:1,stars:19,rounds:{animals:3,dress:1},stickers:{animals:true,dress:true},
+  sessions:{birthday:{game:'birthday',bodies:['cake','balloons','gift'],heads:[],done:['cake'],taps:{},challengeSize:2,storyCount:1,options:{cake:['cake','hat'],gift:['gift','balloons']}}},
+  lastGame:'birthday',settings:{difficulty:'auto',sound:true,voice:false,lessMotion:true}
+}));
+r=runtime();assert.equal(r.n('totalStars').textContent,'19');
+r.click('continueButton');assert.equal(special().storyCount,1);assert.deepEqual(special().done,['cake']);
+assert.equal(profile().stickers.dress,true);assert.equal(profile().rounds.animals,3);
+console.log('PASS: phase-two profile migration preserves the unfinished birthday story and rewards.');
