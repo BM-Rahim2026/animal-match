@@ -1,6 +1,13 @@
 (() => {
   'use strict';
-  const ADV = window.FELIX_ADVENTURES;
+  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS];
+  const playModule=g=>PLAY_MODULES.find(m=>m.isAdventure(g));
+  const ADV={
+    games:PLAY_MODULES.flatMap(m=>m.games),meta:Object.assign({},...PLAY_MODULES.map(m=>m.meta)),
+    isAdventure:g=>Boolean(playModule(g)),
+    ...Object.fromEntries(['createRound','validate','stageSize','prompt','render','act'].map(k=>[k,(g,...args)=>playModule(g)[k](g,...args)])),
+    soundFor:(g,s)=>playModule(g)?.soundFor?.(g,s)||null
+  };
   const GAMES = [...window.FELIX_GAMES, ...ADV.games];
   const GAME_META = {
     ...ADV.meta,
@@ -15,10 +22,12 @@
   const WORLDS = [
     {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals, feed them and find hidden friends.',games:['animals','feed','hide'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
     {id:'orchard',name:'Fruit Garden',description:'Discover colorful, delicious fruits.',games:['fruit'],art:['img/f-apple-top.webp','img/f-pineapple-top.webp'],bg:'#ffedc6',border:'#eac57e'},
-    {id:'city',name:'Felix City',description:'Build vehicles and dress up Felix.',games:['vehicles','dress'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
+    {id:'city',name:'Felix City',description:'Build vehicles, dress up Felix and wash muddy cars.',games:['vehicles','dress','wash'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
     {id:'learning',name:'Learning Tree',description:'Play with numbers, stars and shapes.',games:['numbers','shapes'],art:['img/n-three-num.webp','img/s-star-color.webp'],bg:'#eadcf9',border:'#cbb5eb'},
     {id:'dino',name:'Surprise Island',description:'Tap magical eggs and meet adorable babies.',games:['eggs'],art:['img/g-dino-2.webp','img/g-chick-0.webp'],bg:'#fce0dc',border:'#efb7a9'},
-    {id:'playground',name:'Felix Playground',description:'Pop magical bubbles and help Felix celebrate his birthday.',games:['bubble','birthday'],art:['img/adventure/cake.webp','img/adventure/balloons.webp'],bg:'#fff0c4',border:'#e7c075'}
+    {id:'playground',name:'Felix Playground',description:'Pop magical bubbles and help Felix celebrate his birthday.',games:['bubble','birthday'],art:['img/adventure/cake.webp','img/adventure/balloons.webp'],bg:'#fff0c4',border:'#e7c075'},
+    {id:'farm',name:'Felix Farm',description:'Listen to farm friends and pack a picnic.',games:['safari','picnic'],art:['img/play/cow.webp','img/play/basket.webp'],bg:'#d4f0ce',border:'#a4cf9a'},
+    {id:'cafe',name:'Felix Café',description:'Build a colorful ice cream and decorate it.',games:['icecream'],art:['img/play/sundae.webp','img/play/cherry.webp'],bg:'#f9deed',border:'#e6b4d0'}
   ];
   const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
   const STAGE_BY_SIZE = {2:STAGES.explorer.name,3:STAGES.adventurer.name,4:STAGES.genius.name};
@@ -60,7 +69,7 @@
     return s.heads.length===keys.length&&new Set(s.heads).size===keys.length&&s.heads.every(k=>keys.includes(k));
   }
   let profile=loadProfile(), activeScreen='homeScreen', currentWorld=WORLDS[0], G=null, S=null, selected=null, drag=null, celebrationTimer=null, audioContext=null;
-  let newSticker=false, roundFinished=false;
+  let newSticker=false, roundFinished=false, safariAudio=null;
   function persist(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch(e){}}
   function applyMotion(){document.documentElement.dataset.reduce=String(profile.settings.lessMotion)}
   const motionOff=()=>profile.settings.lessMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +77,7 @@
   function mix(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
   function countFor(g){
     const mode=profile.settings.difficulty;
-    const cap=g.mode==='story'?4:Object.keys(g.items).length;
+    const cap=g.maxChoices||(g.mode==='story'?4:Object.keys(g.items).length);
     if(mode!=='auto')return Math.min(STAGES[mode].size,cap);
     const rounds=profile.rounds[g.id]||0;
     return Math.min(rounds>=5?4:rounds>=2?3:2,cap);
@@ -91,14 +100,24 @@
     }catch(e){}
   }
   function say(words,explicit=false){
-    if(!profile.settings.voice && !explicit)return;
+    if(!words||(!profile.settings.voice && !explicit))return;
+    stopAnimalSound();
     try{
       if(!window.speechSynthesis)return;
       const u=new SpeechSynthesisUtterance(words);u.lang='en-US';u.rate=.88;u.pitch=1.13;
       speechSynthesis.cancel();speechSynthesis.speak(u);
     }catch(e){}
   }
-  const stopVoice=()=>{try{window.speechSynthesis?.cancel()}catch(e){}};
+  function stopAnimalSound(){try{if(safariAudio){safariAudio.pause();safariAudio=null}}catch(e){}}
+  const stopVoice=()=>{stopAnimalSound();try{window.speechSynthesis?.cancel()}catch(e){}};
+  function playAnimalSound(sound){
+    if(!sound||!profile.settings.sound)return;
+    stopVoice();
+    try{
+      const a=new Audio(sound.url);safariAudio=a;a.volume=.68;
+      a.play().catch(()=>{if(safariAudio===a){safariAudio=null;say(sound.fallback)}});
+    }catch(e){say(sound.fallback)}
+  }
   function updateStars(){$('totalStars').textContent=profile.stars.toLocaleString('en-US')}
   function setScreen(id){
     clearTimeout(celebrationTimer);celebrationTimer=null;
@@ -180,7 +199,7 @@
     $('gameTitle').textContent=g.title;
     $('hint').textContent=g.hint;
     $('gameStage').textContent=STAGE_BY_SIZE[ADV.isAdventure(G)?ADV.stageSize(G,S):S.bodies.length]||'Explorer';
-    saveRound();render();tone(523,.14,'triangle');say(ADV.isAdventure(g)?ADV.prompt(g,S):g.hint);
+    saveRound();render();tone(523,.14,'triangle');say(ADV.isAdventure(g)?ADV.prompt(g,S,profile.settings):g.hint);
   }
   const headImage=k=>'<img src="'+G.top(k)+'" alt="" draggable="false">';
   function stageWidth(){
@@ -195,7 +214,7 @@
     $('pips').innerHTML=Array.from({length:n},(_,i)=>'<span class="pip'+(i<done?' done':'')+'">'+(i<done?'★':'')+'</span>').join('');
     $('pips').setAttribute('aria-label',done+' of '+n+' completed');
     $('roundCount').textContent=done+' / '+n;
-    if(special){adventureBoard.className='adventure-board adventure-'+G.mode;adventureBoard.innerHTML=ADV.render(G,S);$('hint').textContent=ADV.prompt(G,S);updateStars();return}
+    if(special){adventureBoard.className='adventure-board adventure-'+G.mode;adventureBoard.innerHTML=ADV.render(G,S,profile.settings);$('hint').textContent=ADV.prompt(G,S,profile.settings);updateStars();return}
     if(isEgg){
       board.innerHTML=S.bodies.map(k=>{
         const t=S.taps[k]||0,st=t>=3?2:t>=2?1:0,a=G.items[k];
@@ -252,7 +271,7 @@
     profile.rounds[G.id]=(profile.rounds[G.id]||0)+1;
     newSticker=profile.stickers[G.id]!==true;
     profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
-    celebrationTimer=setTimeout(showWin,G.mode==='story'?1100:650);
+    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash'].includes(G.mode)?1100:650);
   }
   function correct(k){
     S.done.push(k);profile.stars++;selected=null;
@@ -333,10 +352,12 @@
     const el=e.target.closest('[data-action]');if(!el||el.disabled||!adventureBoard.contains(el))return;
     const result=ADV.act(G,S,el.dataset.action,el.dataset.value);
     if(result.ignored)return;
+    if(result.sound){playAnimalSound(result.sound);return}
+    stopAnimalSound();
     if(result.wrong){
       el.classList.remove('no');void el.offsetWidth;el.classList.add('no');
       tone(349,.15,'sine');tone(440,.18,'sine',.1);
-      $('hint').textContent=result.speech+' '+ADV.prompt(G,S);say(result.speech);return;
+      $('hint').textContent=result.speech+' '+ADV.prompt(G,S,profile.settings);say(result.speech);return;
     }
     if(result.accepted){
       if(result.point)profile.stars++;
@@ -355,7 +376,7 @@
   $('albumButton').addEventListener('click',showAlbum);
   $('albumBack').addEventListener('click',showHome);
   $('continueButton').addEventListener('click',()=>{if(profile.lastGame)openGame(profile.lastGame)});
-  $('listen').addEventListener('click',()=>{if(G)say(ADV.isAdventure(G)?ADV.prompt(G,S):G.hint,true)});
+  $('listen').addEventListener('click',()=>{if(!G)return;const sound=ADV.soundFor(G,S);if(sound&&profile.settings.sound)playAnimalSound(sound);else say(ADV.isAdventure(G)?ADV.prompt(G,S,profile.settings):G.hint,true)});
   $('playAgain').addEventListener('click',()=>openGame(G.id,true));
   $('nextGame').addEventListener('click',()=>{const games=worldFor(G.id).games;const id=games[games.indexOf(G.id)+1];if(id)openGame(id)});
   $('winWorld').addEventListener('click',showHome);
@@ -388,6 +409,7 @@
   $('difficulty').addEventListener('change',e=>{profile.settings.difficulty=e.target.value;persist();$('homeStage').textContent=homeStage()});
   for(const k of ['sound','voice','lessMotion'])$(k).addEventListener('change',e=>{
     profile.settings[k]=e.target.checked;persist();applyMotion();if(k==='voice'&&!e.target.checked)stopVoice();
+    if(k==='sound'){if(!e.target.checked)stopAnimalSound();if(activeScreen==='gameScreen'&&G?.mode==='safari')render()}
   });
   $('settingsDone').addEventListener('click',()=>$('parentSettings').close());
   $('resetProgress').addEventListener('click',()=>{

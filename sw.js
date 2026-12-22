@@ -1,6 +1,8 @@
 // Versioned offline shell: only cache this app's own files.
-const C='felix-world-v2';
-const FILES=['./','index.html','world.css','adventures.css','games.js','adventures.js','world.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','img/logo.webp',
+const C='felix-world-v3';
+const FILES=['./','index.html','world.css','adventures.css','explorations.css','games.js','adventures.js','explorations.js','world.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','img/logo.webp',
+ ...['dog','cat','duck','cow','car','bus','firetruck','van','sponge','soap','spray','towel','strawberry','vanilla','chocolate','mint','cone','cherry','sprinkles','sundae','basket','blanket','sandwich','bottle'].map(k=>'img/play/'+k+'.webp'),
+ ...['dog','cat','duck','cow'].map(k=>'audio/safari/'+k+'.mp3'),
  ...['firefighter','doctor','astronaut','chef','bush','tree','rock','log','cake','balloons','hat','gift'].map(k=>'img/adventure/'+k+'.webp'),
  ...['monkey','elephant','duck','lion'].flatMap(k=>['img/c-'+k+'-head.webp','img/c-'+k+'-body.webp']),
  ...['apple','banana','watermelon','pineapple'].flatMap(k=>['img/f-'+k+'-top.webp','img/f-'+k+'-bottom.webp']),
