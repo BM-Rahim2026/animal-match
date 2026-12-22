@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
+const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),adventureCode=fs.readFileSync('adventures.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
 for(const m of appCode.matchAll(/\$\('([^']+)'\)/g))assert(ids.includes(m[1]),'Missing HTML element '+m[1]);
@@ -25,20 +25,21 @@ function runtime(){
   const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
   const wnd={scrollTo(){},addEventListener(){},speechSynthesis:{cancel(){},speak(){}},};
   const ctx=vm.createContext({window:wnd,document,localStorage,navigator:{serviceWorker:{register:()=>Promise.resolve()}},matchMedia:()=>({matches:true}),SpeechSynthesisUtterance:function(){},speechSynthesis:wnd.speechSynthesis,setTimeout:fn=>{timers.set(++tid,fn);return tid},clearTimeout:id=>timers.delete(id),confirm:()=>true,console});
-  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
+  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(adventureCode,ctx,{filename:'adventures.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
   const n=id=>nodes[id];
   function click(id){n(id).emit('click')}
   function clickChild(id,key,value){const t=n(id).children.find(x=>x.dataset[key]===value);assert(t,'Missing '+id+' '+value);n(id).emit('click',{target:t})}
   function open(world,id){clickChild('worldGrid','world',world);clickChild('worldGames','game',id)}
   function pick(k){const el=n('tray').children.find(x=>x.dataset.k===k);assert(el);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointerup',{target:el})}
   function target(k){clickChild('board','k',k)}
+  function adventure(action,value){const el=n('adventureBoard').children.find(x=>x.dataset.action===action&&x.dataset.value===value);assert(el,'Adventure choice missing '+action+' '+value);n('adventureBoard').emit('click',{target:el})}
   function flush(){const ts=[...timers.values()];timers.clear();ts.forEach(f=>f())}
   function finish(){while(n('tray').children.length){const k=n('tray').children[0].dataset.k;pick(k);target(k)}flush();assert(n('win').open,'Win dialog not shown')}
-  return {n,open,click,pick,target,finish,flush,drag(k){const el=n('tray').children.find(x=>x.dataset.k===k);pointTarget=n('board').children.find(x=>x.dataset.k===k);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointermove',{target:el,clientX:100,clientY:200});n('tray').emit('pointerup',{target:el,clientX:100,clientY:200});pointTarget=null}};
+  return {n,open,click,pick,target,adventure,finish,flush,drag(k){const el=n('tray').children.find(x=>x.dataset.k===k);pointTarget=n('board').children.find(x=>x.dataset.k===k);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointermove',{target:el,clientX:100,clientY:200});n('tray').emit('pointerup',{target:el,clientX:100,clientY:200});pointTarget=null}};
 }
 let r=runtime();
 const profile=()=>JSON.parse(stored.get('felix-world-profile-v1'));
-assert.equal(r.n('worldGrid').children.length,5);
+assert.equal(r.n('worldGrid').children.length,6);
 r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
 let k=r.n('tray').children[0].dataset.k;
 let w=r.n('board').children.find(t=>t.dataset.k!==k).dataset.k;
@@ -59,7 +60,33 @@ for(const [world,id] of [['jungle','feed'],['orchard','fruit'],['city','vehicles
   else r.finish();
   r.click('winWorld');
 }
-r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 7 stickers collected!');
+r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 11 stickers collected!');
+r.click('brand');
+// Four new play modes: progress, no negative stars, no repeat-outfit farming.
+r.open('city','dress');
+let special=()=>profile().sessions[profile().lastGame];
+let st=special(),outfit=st.bodies[0],before=profile().stars;
+r.adventure('outfit',outfit);assert.equal(profile().stars,before+1);
+r.adventure('outfit',outfit);assert.equal(profile().stars,before+1);
+r=runtime();r.click('continueButton');assert.equal(special().outfit,outfit);
+r.adventure('outfit',special().bodies.find(k=>k!==outfit));r.flush();assert(r.n('win').open);
+assert.equal(profile().stickers.dress,true);r.click('winWorld');
+for(const [world,id,action] of [['jungle','hide','find'],['playground','bubble','pop']]){
+  r.open(world,id);st=special();const wrong=st.bodies.find(k=>k!==st.order[0]);before=profile().stars;
+  r.adventure(action,wrong);assert.equal(profile().stars,before);
+  r.adventure(action,st.order[0]);assert.equal(profile().stars,before+1);
+  if(id==='hide'){r=runtime();r.click('continueButton');assert.equal(special().done.length,1)}
+  r.adventure(action,st.order[1]);r.flush();assert(r.n('win').open);assert.equal(profile().stickers[id],true);r.click('winWorld');
+}
+r.open('playground','birthday');st=special();assert.equal(st.challengeSize,2);
+before=profile().stars;r.adventure('party-choice',st.options.cake.find(k=>k!=='cake'));assert.equal(profile().stars,before);
+r.adventure('party-choice','cake');assert.equal(profile().stars,before+1);
+r.adventure('add-balloon','balloons');assert.equal(special().storyCount,1);assert.equal(profile().stars,before+1);
+r=runtime();r.click('continueButton');assert.equal(special().storyCount,1);
+r.adventure('add-balloon','balloons');assert.equal(profile().stars,before+2);
+r.adventure('party-choice','gift');r.flush();assert(r.n('win').open);assert.equal(profile().stars,before+3);
+assert.equal(profile().stickers.birthday,true);
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'11 of 11 stickers collected!');
 r.click('parentsButton');assert(r.n('parentGate').open);
 let [a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);
 r.n('gateAnswer').value=a+b; r.n('gateForm').emit('submit');assert(r.n('parentSettings').open);
@@ -69,10 +96,23 @@ r.n('lessMotion').checked=true;r.n('lessMotion').emit('change');r.click('setting
 r.click('brand');r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
 let prev=profile().stars;k=r.n('tray').children[0].dataset.k;r.drag(k);assert.equal(profile().stars,prev+1);
 assert.equal(profile().settings.difficulty,'explorer');assert.equal(profile().settings.sound,false);assert.equal(profile().settings.lessMotion,true);
-console.log('PASS: simulated UI events for all seven games; wrong/correct match, adaptive 2→3→4, pause/resume, seven stickers, parent options, drag hit test.');
+r.click('brand');r.click('parentsButton');[a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);r.n('gateAnswer').value=a+b;r.n('gateForm').emit('submit');r.n('difficulty').value='genius';r.n('difficulty').emit('change');r.click('settingsDone');
+r.open('playground','birthday');assert.equal(special().challengeSize,4);assert.equal(special().options.cake.length,4);assert.equal(special().bodies.length,3);
+console.log('PASS: simulated UI events for all eleven games; correct/wrong match, adaptive 2→3→4, pause/resume, eleven stickers, parent options, drag, outfits, hidden friends, bubbles, birthday sequence and balloon resume.');
 const offlineFiles=vm.runInNewContext(fs.readFileSync('sw.js','utf8')+'\nFILES',{self:{addEventListener(){}}});
 assert.equal(new Set(offlineFiles).size,offlineFiles.length);
 for(const path of offlineFiles)assert(fs.existsSync(path==='./'?'index.html':path),'Missing cached resource: '+path);
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 for(const icon of manifest.icons)assert(fs.existsSync(icon.src),'Missing icon: '+icon.src);
 console.log('PASS: '+offlineFiles.length+' cached resources and manifest icon paths exist.');
+// Upgrade a profile created by phase 1 without dropping stars, stickers or unfinished games.
+stored.set('felix-world-profile-v1', JSON.stringify({
+  version:1,stars:9,rounds:{animals:2},stickers:{animals:true},
+  sessions:{fruit:{game:'fruit',bodies:['apple','banana'],heads:['banana','apple'],done:['apple'],taps:{}}},
+  lastGame:'fruit',settings:{difficulty:'auto',sound:false,voice:false,lessMotion:true}
+}));
+r=runtime();assert.equal(r.n('totalStars').textContent,'9');
+r.click('continueButton');assert.equal(r.n('roundCount').textContent,'1 / 2');
+assert.equal(profile().stickers.animals,true);assert.equal(profile().rounds.animals,2);
+r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'1 of 11 stickers collected!');
+console.log('PASS: phase-one profile migration preserves stars, stickers and unfinished round.');

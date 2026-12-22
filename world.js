@@ -1,7 +1,9 @@
 (() => {
   'use strict';
-  const GAMES = window.FELIX_GAMES;
+  const ADV = window.FELIX_ADVENTURES;
+  const GAMES = [...window.FELIX_GAMES, ...ADV.games];
   const GAME_META = {
+    ...ADV.meta,
     animals:{name:'Animal matching',description:'Find the right heads',art:'img/c-lion-head.webp',sticker:'Lion'},
     feed:{name:'Feed the animals',description:'Find each tasty treat',art:'img/e-panda.webp',sticker:'Panda'},
     fruit:{name:'Fruit matching',description:'Put the fruit together',art:'img/f-apple-top.webp',sticker:'Apple'},
@@ -11,18 +13,19 @@
     eggs:{name:'Surprise eggs',description:'Tap to hatch a baby',art:'img/g-dino-2.webp',sticker:'Baby dinosaur'}
   };
   const WORLDS = [
-    {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals and help feed them.',games:['animals','feed'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
+    {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals, feed them and find hidden friends.',games:['animals','feed','hide'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
     {id:'orchard',name:'Fruit Garden',description:'Discover colorful, delicious fruits.',games:['fruit'],art:['img/f-apple-top.webp','img/f-pineapple-top.webp'],bg:'#ffedc6',border:'#eac57e'},
-    {id:'city',name:'Felix City',description:'Build vehicles and explore how they fit.',games:['vehicles'],art:['img/v-car-front.webp','img/v-bus-back.webp'],bg:'#cfeaff',border:'#a5c9ed'},
+    {id:'city',name:'Felix City',description:'Build vehicles and dress up Felix.',games:['vehicles','dress'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
     {id:'learning',name:'Learning Tree',description:'Play with numbers, stars and shapes.',games:['numbers','shapes'],art:['img/n-three-num.webp','img/s-star-color.webp'],bg:'#eadcf9',border:'#cbb5eb'},
-    {id:'dino',name:'Surprise Island',description:'Tap magical eggs and meet adorable babies.',games:['eggs'],art:['img/g-dino-2.webp','img/g-chick-0.webp'],bg:'#fce0dc',border:'#efb7a9'}
+    {id:'dino',name:'Surprise Island',description:'Tap magical eggs and meet adorable babies.',games:['eggs'],art:['img/g-dino-2.webp','img/g-chick-0.webp'],bg:'#fce0dc',border:'#efb7a9'},
+    {id:'playground',name:'Felix Playground',description:'Pop magical bubbles and help Felix celebrate his birthday.',games:['bubble','birthday'],art:['img/adventure/cake.webp','img/adventure/balloons.webp'],bg:'#fff0c4',border:'#e7c075'}
   ];
   const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
   const STAGE_BY_SIZE = {2:STAGES.explorer.name,3:STAGES.adventurer.name,4:STAGES.genius.name};
   const KEY = 'felix-world-profile-v1';
   const $ = id => document.getElementById(id);
   const screens = ['homeScreen','worldScreen','gameScreen','albumScreen'];
-  const tray = $('tray'), board = $('board');
+  const tray = $('tray'), board = $('board'), adventureBoard = $('adventureBoard');
   const defaultSettings = () => ({difficulty:'auto',sound:true,voice:true,lessMotion:false});
   const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,settings:defaultSettings()});
   const validNumber = n => Number.isSafeInteger(n) && n >= 0;
@@ -46,6 +49,7 @@
     return p;
   }
   function validSession(g,s){
+    if(ADV.isAdventure(g))return ADV.validate(g,s);
     if(!s||s.game!==g.id||!Array.isArray(s.bodies)||!Array.isArray(s.done)||!Array.isArray(s.heads)) return false;
     const known=Object.keys(g.items), keys=s.bodies;
     if(keys.length<2||keys.length>known.length||new Set(keys).size!==keys.length||keys.some(k=>!known.includes(k)))return false;
@@ -64,9 +68,10 @@
   function mix(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
   function countFor(g){
     const mode=profile.settings.difficulty;
-    if(mode!=='auto')return Math.min(STAGES[mode].size,Object.keys(g.items).length);
+    const cap=g.mode==='story'?4:Object.keys(g.items).length;
+    if(mode!=='auto')return Math.min(STAGES[mode].size,cap);
     const rounds=profile.rounds[g.id]||0;
-    return Math.min(rounds>=5?4:rounds>=2?3:2,Object.keys(g.items).length);
+    return Math.min(rounds>=5?4:rounds>=2?3:2,cap);
   }
   function homeStage(){
     if(profile.settings.difficulty!=='auto')return STAGES[profile.settings.difficulty].name;
@@ -145,6 +150,7 @@
     }).join('');
   }
   function createRound(g){
+    if(ADV.isAdventure(g))return ADV.createRound(g,countFor(g),mix);
     const keys=mix(Object.keys(g.items)).slice(0,countFor(g));
     const bodies=mix(keys);
     let heads=[];
@@ -173,8 +179,8 @@
     $('gameBack').textContent='← '+currentWorld.name;
     $('gameTitle').textContent=g.title;
     $('hint').textContent=g.hint;
-    $('gameStage').textContent=STAGE_BY_SIZE[S.bodies.length]||'Explorer';
-    saveRound();render();tone(523,.14,'triangle');say(g.hint);
+    $('gameStage').textContent=STAGE_BY_SIZE[ADV.isAdventure(G)?ADV.stageSize(G,S):S.bodies.length]||'Explorer';
+    saveRound();render();tone(523,.14,'triangle');say(ADV.isAdventure(g)?ADV.prompt(g,S):g.hint);
   }
   const headImage=k=>'<img src="'+G.top(k)+'" alt="" draggable="false">';
   function stageWidth(){
@@ -182,13 +188,14 @@
     return 'width:min(100%,'+((G.vh||26)*w/h).toFixed(2)+'vh);max-width:'+(G.max||230)+'px;aspect-ratio:'+G.ar;
   }
   function render(){
-    const n=S.bodies.length,done=S.done.length,isEgg=G.mode==='tap';
-    tray.hidden=isEgg;tray.style.setProperty('--items',n);
+    const n=S.bodies.length,done=S.done.length,isEgg=G.mode==='tap',special=ADV.isAdventure(G);
+    tray.hidden=isEgg||special;board.hidden=special;adventureBoard.hidden=!special;tray.style.setProperty('--items',n);
     board.style.setProperty('--columns',G.cols===2?2:n);
     board.style.setProperty('--small-columns',Math.min(2,n));
     $('pips').innerHTML=Array.from({length:n},(_,i)=>'<span class="pip'+(i<done?' done':'')+'">'+(i<done?'★':'')+'</span>').join('');
     $('pips').setAttribute('aria-label',done+' of '+n+' completed');
     $('roundCount').textContent=done+' / '+n;
+    if(special){adventureBoard.className='adventure-board adventure-'+G.mode;adventureBoard.innerHTML=ADV.render(G,S);$('hint').textContent=ADV.prompt(G,S);updateStars();return}
     if(isEgg){
       board.innerHTML=S.bodies.map(k=>{
         const t=S.taps[k]||0,st=t>=3?2:t>=2?1:0,a=G.items[k];
@@ -245,7 +252,7 @@
     profile.rounds[G.id]=(profile.rounds[G.id]||0)+1;
     newSticker=profile.stickers[G.id]!==true;
     profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
-    celebrationTimer=setTimeout(showWin,650);
+    celebrationTimer=setTimeout(showWin,G.mode==='story'?1100:650);
   }
   function correct(k){
     S.done.push(k);profile.stars++;selected=null;
@@ -321,6 +328,25 @@
     const el=e.target.closest('.col');if(!el||el.disabled)return;
     if(G.mode==='tap')tapEgg(el.dataset.k);else if(selected)attempt(selected,el.dataset.k);
   });
+  adventureBoard.addEventListener('click',e=>{
+    if(activeScreen!=='gameScreen'||!ADV.isAdventure(G)||roundFinished)return;
+    const el=e.target.closest('[data-action]');if(!el||el.disabled||!adventureBoard.contains(el))return;
+    const result=ADV.act(G,S,el.dataset.action,el.dataset.value);
+    if(result.ignored)return;
+    if(result.wrong){
+      el.classList.remove('no');void el.offsetWidth;el.classList.add('no');
+      tone(349,.15,'sine');tone(440,.18,'sine',.1);
+      $('hint').textContent=result.speech+' '+ADV.prompt(G,S);say(result.speech);return;
+    }
+    if(result.accepted){
+      if(result.point)profile.stars++;
+      saveRound();render();
+      if(result.point){[523,659,784].forEach((f,i)=>tone(f,.22,'triangle',i*.08));spark(adventureBoard)}
+      else tone(523,.12,'triangle');
+      say(result.speech);
+      if(S.done.length===S.bodies.length)completeRound();
+    }
+  });
   $('worldGrid').addEventListener('click',e=>{const el=e.target.closest('[data-world]');if(el){showWorld(el.dataset.world);tone(659,.14,'triangle')}});
   $('worldGames').addEventListener('click',e=>{const el=e.target.closest('[data-game]');if(el)openGame(el.dataset.game)});
   $('brand').addEventListener('click',showHome);
@@ -329,7 +355,7 @@
   $('albumButton').addEventListener('click',showAlbum);
   $('albumBack').addEventListener('click',showHome);
   $('continueButton').addEventListener('click',()=>{if(profile.lastGame)openGame(profile.lastGame)});
-  $('listen').addEventListener('click',()=>{if(G)say(G.hint,true)});
+  $('listen').addEventListener('click',()=>{if(G)say(ADV.isAdventure(G)?ADV.prompt(G,S):G.hint,true)});
   $('playAgain').addEventListener('click',()=>openGame(G.id,true));
   $('nextGame').addEventListener('click',()=>{const games=worldFor(G.id).games;const id=games[games.indexOf(G.id)+1];if(id)openGame(id)});
   $('winWorld').addEventListener('click',showHome);

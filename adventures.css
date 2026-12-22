@@ -1,0 +1,79 @@
+/* New play modes use the same calm, high-contrast Felix World visual language. */
+.adventure-board{position:relative;display:flex;flex-direction:column;gap:14px;flex:1;min-height:280px;padding:13px;border:2px solid #b6dcbf;border-radius:24px;background:linear-gradient(145deg,#f3fbdf,#c8ebd5);user-select:none;overflow:hidden}
+.adventure-choice{appearance:none;border:2px solid #d4e4d6;background:#fffdf9;color:var(--ink);border-radius:20px;cursor:pointer;padding:9px;min-height:60px;position:relative;touch-action:manipulation;font-weight:900;box-shadow:0 4px 0 #d4e4d6;transition:transform .18s,box-shadow .18s}
+.adventure-choice:not(:disabled):active{transform:translateY(3px);box-shadow:none}
+.adventure-choice:disabled{cursor:default}
+.adventure-choice.no{animation:shake .4s}
+.adventure-target{display:flex;gap:10px;align-items:center;align-self:center;background:#ffffffc9;border:2px solid #d7e6cf;border-radius:18px;padding:8px 14px;font-size:16px;min-height:60px;font-weight:950}
+.target-picture{width:64px;height:58px;object-fit:contain}
+.adventure-dress{background:linear-gradient(135deg,#e3efff,#eee2fa);border-color:#c5d7ea}
+.dress-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:15px;align-items:center;flex:1}
+.dress-stage{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at center,#ffffffb0,#ffffff20 70%);border-radius:24px;padding:12px}
+.dress-felix{width:min(84%,270px);height:min(36vh,300px);object-fit:contain;filter:drop-shadow(0 8px 4px #48366a26);animation:mascot-happy .65s ease}
+.dress-name{font-weight:1000;font-size:clamp(18px,3vw,25px);text-align:center;background:#fffe;border:2px solid #e0daf1;border-radius:18px;padding:6px 13px;margin-top:7px}
+.costumes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center}
+.costume-choice{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:5px;border-color:#dfd7eb;box-shadow:0 4px 0 #dfd7eb;font-size:14px}
+.costume-thumb{height:105px;width:100%;object-fit:contain}
+.costume-choice.chosen{border:3px solid #dfaa35;background:#ffefbf;box-shadow:0 4px 0 #e0ad47}
+.choice-star{position:absolute;top:5px;right:7px;color:#d49717;font-weight:1000;font-size:20px}
+.adventure-hide{background:linear-gradient(#d8f3e3 0 43%,#b5e584 43% 100%);border-color:#aace9e}
+.hide-grid{display:grid;grid-template-columns:repeat(var(--adventure-count,2),minmax(0,1fr));align-items:end;gap:9px;flex:1}
+.hide-spot{min-height:clamp(150px,27vh,235px);background:#ffffff35;border-color:#7fbd7290;box-shadow:0 4px 0 #7fbd7270;overflow:hidden}
+.hide-spot .peek-animal{position:absolute;top:8%;left:16%;height:76%;width:68%;object-fit:contain;object-position:top center;filter:drop-shadow(0 4px 3px #275e3822);transition:transform .25s}
+.hide-spot .hiding-prop{position:absolute;bottom:14%;left:3%;width:94%;height:62%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 6px 3px #31643e39)}
+.spot-label{position:absolute;bottom:5px;left:4px;right:4px;font-size:13px;color:#23523f;line-height:1.05}
+.hide-spot.found{background:#fff8;box-shadow:none;border-color:#a3d294}
+.hide-spot.found .hiding-prop{opacity:.18;left:-22%;width:60%;height:45%}
+.hide-spot.found .peek-animal{top:3%;height:85%;width:91%;left:4%;animation:jump .5s}
+.adventure-bubble{background:linear-gradient(145deg,#d4f2ff,#ede9ff);border-color:#b6d9ed}
+.bubble-grid{display:grid;grid-template-columns:repeat(var(--adventure-count,2),minmax(0,1fr));align-items:center;gap:13px;justify-items:center;flex:1;padding:8px}
+.bubble{width:min(100%,190px);aspect-ratio:1;border-radius:50%;min-height:0;background:radial-gradient(circle at 26% 24%,#ffffffda,#b7f1ff62 45%,#85bee666 70%,#bfa1eb8c);border:3px solid #fff;box-shadow:inset 0 0 0 2px #8ac9e4,0 5px 8px #699bcc44;animation:bubble-float 3s ease-in-out infinite;display:grid;place-items:center;overflow:hidden}
+.bubble-1{animation-delay:-.7s}.bubble-2{animation-delay:-1.5s}.bubble-3{animation-delay:-2.3s}
+.bubble-picture{width:77%;height:77%;object-fit:contain;filter:drop-shadow(0 4px 3px #3385a333)}
+.bubble-glint{position:absolute;top:11%;left:18%;width:26%;height:12%;border-radius:100%;background:#fff9;transform:rotate(-25deg)}
+.bubble.popped{box-shadow:none;border-color:#bae3ee;background:#ffffff26;animation:none}
+.popped-star{font-size:clamp(27px,5vw,60px);color:#eab330;animation:pop .4s}
+@keyframes bubble-float{0%,100%{transform:translateY(4px)}50%{transform:translateY(-6px)}}
+.adventure-story{background:linear-gradient(140deg,#fff4d5,#ffe2df);border-color:#eac7a6}
+.party-progress{display:flex;gap:10px;justify-content:center;align-items:center}
+.party-step{width:68px;height:65px;border-radius:15px;display:grid;place-items:center;position:relative;border:2px solid #edd7b5;background:#fffa;opacity:.55}
+.party-step-art{width:49px;height:47px;object-fit:contain}
+.party-step span{position:absolute;left:4px;top:3px;font-size:10px;font-weight:1000;background:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center}
+.party-step.active{border-color:#ecb94d;opacity:1;box-shadow:0 3px 0 #eab84c}
+.party-step.checked{border-color:#8abf8d;opacity:1;background:#e5f6dd}
+.party-task{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:15px}
+.party-ask{display:flex;gap:12px;align-items:center;justify-content:center;font-size:clamp(17px,3vw,22px);text-align:center}
+.party-small-felix{height:66px;width:60px;object-fit:contain}
+.party-choices{width:100%;display:grid;grid-template-columns:repeat(var(--adventure-count,2),minmax(0,1fr));gap:10px}
+.party-choice{border-color:#efd6b6;box-shadow:0 4px 0 #ead2b3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.party-choice-art{height:125px;width:100%;object-fit:contain}
+.balloon-counter{text-align:center}.balloon-counter strong{font-size:clamp(34px,6vw,56px);color:#9e4c40;line-height:1}.balloon-counter p{font-size:15px;margin-top:5px;color:#82574c}
+.balloon-slots{display:flex;gap:10px;justify-content:center;min-height:109px;flex-wrap:wrap}
+.balloon-slot{width:62px;height:106px;display:grid;place-items:center;position:relative}
+.balloon-ghost{display:grid;place-items:center;width:57px;height:74px;border-radius:50% 50% 48% 48%;border:3px dashed #e7c8a8;color:#be9a78;font-size:26px;font-weight:1000}
+.party-balloon{position:relative;display:block;width:55px;height:73px;border-radius:50% 50% 48% 48%;border:2px solid #6d1d2633;box-shadow:inset -6px -6px #00000014;animation:pop .35s}
+.party-balloon:before{content:"";position:absolute;width:12px;height:18px;background:#ffffff74;left:12%;top:13%;border-radius:70%;transform:rotate(25deg)}
+.party-balloon:after{content:"";position:absolute;width:2px;height:17px;background:#9e7b5a;bottom:-19px;left:50%}
+.party-balloon.red{background:#f67683}.party-balloon.blue{background:#6bb8ec}.party-balloon.gold{background:#ffd45d}.party-balloon.green{background:#8cd191}
+.add-balloon{min-width:180px;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff7d3;border-color:#e5ba67;box-shadow:0 4px 0 #e4b96b}
+.add-balloon-icon{font-size:35px}
+.party-finale{flex:1;position:relative;min-height:242px;text-align:center;padding:25px 0 8px;background:radial-gradient(ellipse at center,#fff9,#fff0);overflow:hidden}
+.party-felix{height:170px;margin:auto;object-fit:contain;animation:jump .55s}.party-balloons{position:absolute;height:113px;left:4%;top:6%;object-fit:contain;animation:bob 2s ease-in-out infinite}.party-cake{position:absolute;height:105px;left:11%;bottom:8px;object-fit:contain}.party-gift{position:absolute;height:82px;right:7%;bottom:13px;object-fit:contain}.party-finale h2{position:relative;margin:4px auto 0;font-size:clamp(20px,4vw,30px)}
+@media(max-width:670px){
+  .adventure-board{min-height:260px;padding:9px;gap:11px}
+  .dress-layout{grid-template-columns:1fr;gap:9px}
+  .dress-stage{min-height:180px;padding:4px}
+  .dress-felix{height:min(29vh,220px)}
+  .costumes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .costume-thumb{height:76px}
+  .costume-choice{font-size:12px;padding:6px;min-height:85px}
+  .hide-grid,.bubble-grid,.party-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hide-spot{min-height:clamp(118px,20vh,172px)}
+  .bubble{max-width:142px}
+  .bubble-grid{padding:4px;gap:9px}
+  .party-choice-art{height:95px}.party-choice{font-size:13px;padding:7px}
+  .party-task{gap:11px}.party-step{width:58px;height:56px}.party-step-art{width:45px;height:42px}
+  .party-felix{height:145px}.party-balloons{height:90px}.party-cake{height:75px}.party-gift{height:67px}
+  .balloon-slots{gap:4px}.balloon-slot{width:58px}
+}
+@media(max-height:620px) and (orientation:landscape){.dress-stage{min-height:150px}.dress-felix{height:31vh}.costume-thumb{height:74px}.hide-spot{min-height:130px}.bubble{max-width:125px}.party-choice-art{height:70px}.party-step{height:47px;width:52px}.party-step-art{width:39px;height:37px}.party-felix{height:110px}}
