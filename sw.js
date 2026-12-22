@@ -1,6 +1,7 @@
 // Versioned offline shell: only cache this app's own files.
-const C='felix-world-v1';
-const FILES=['./','index.html','world.css','games.js','world.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','img/logo.webp',
+const C='felix-world-v2';
+const FILES=['./','index.html','world.css','adventures.css','games.js','adventures.js','world.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','img/logo.webp',
+ ...['firefighter','doctor','astronaut','chef','bush','tree','rock','log','cake','balloons','hat','gift'].map(k=>'img/adventure/'+k+'.webp'),
  ...['monkey','elephant','duck','lion'].flatMap(k=>['img/c-'+k+'-head.webp','img/c-'+k+'-body.webp']),
  ...['apple','banana','watermelon','pineapple'].flatMap(k=>['img/f-'+k+'-top.webp','img/f-'+k+'-bottom.webp']),
  ...['car','firetruck','train','bus'].flatMap(k=>['img/v-'+k+'-front.webp','img/v-'+k+'-back.webp']),
