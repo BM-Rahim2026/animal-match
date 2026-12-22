@@ -1,0 +1,78 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
+for(const m of appCode.matchAll(/\$\('([^']+)'\)/g))assert(ids.includes(m[1]),'Missing HTML element '+m[1]);
+const stored=new Map();
+function runtime(){
+  let timers=new Map(),tid=0,pointTarget=null;
+  class Node{
+    constructor(id='',data={},classes=''){this.id=id;this.dataset=data;this.classes=new Set(classes.split(/\s+/).filter(Boolean));this.children=[];this.attrs={};this.handlers={};this.hidden=false;this.open=false;this.disabled=false;this.style={setProperty:(k,v)=>{this.style[k]=v}};this.classList={add:(...a)=>a.forEach(c=>this.classes.add(c)),remove:(...a)=>a.forEach(c=>this.classes.delete(c)),contains:c=>this.classes.has(c),toggle:(c,v)=>{if(v)this.classes.add(c);else this.classes.delete(c)}}}
+    set innerHTML(v){this._html=v;this.children=[];for(const tag of v.matchAll(/<button\b[^>]*>/g)){const attrs=Object.fromEntries([...tag[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));let data={};Object.keys(attrs).filter(k=>k.startsWith('data-')).forEach(k=>data[k.slice(5)]=attrs[k]);const el=new Node('',data,attrs.class||'');el.disabled=/\sdisabled(?:\s|>)/.test(tag[0]);el.attrs=attrs;this.children.push(el)}}
+    get innerHTML(){return this._html||''}
+    querySelectorAll(s){return this.children.filter(n=>n.matches(s))}
+    querySelector(s){const [first,sub]=s.split(' ');const n=this.querySelectorAll(first)[0]||null;if(n&&sub==='.eggimg')return n.picture||(n.picture=new Node('','', 'eggimg'));return n}
+    matches(sel){if(sel.startsWith('.'))return this.classes.has(sel.slice(1));if(sel.startsWith('[')){const m=sel.match(/\[data-([^=\]]+)(?:="([^"]+)")?\]/);if(m)return m[1]in this.dataset&&(m[2]===undefined||this.dataset[m[1]]===m[2])}return false}
+    closest(s){return this.matches(s)?this:null}
+    contains(n){return this.children.includes(n)}
+    setAttribute(k,v){this.attrs[k]=v}
+    addEventListener(k,f){(this.handlers[k]??=[]).push(f)}
+    emit(k,extra={}){const ev={target:this,type:k,preventDefault(){},detail:1,button:0,pointerType:'touch',pointerId:1,clientX:10,clientY:10,...extra};for(const f of this.handlers[k]||[])f(ev)}
+    showModal(){this.open=true}close(){this.open=false}focus(){}select(){}setPointerCapture(){}getBoundingClientRect(){return {left:0,top:0,width:50,height:50}}
+  }
+  const nodes=Object.fromEntries(ids.map(id=>[id,new Node(id)]));
+  const document={getElementById:id=>nodes[id]??null,documentElement:new Node(),body:{append(){}},elementsFromPoint:()=>pointTarget?[pointTarget]:[],createElement:()=>new Node()};
+  const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
+  const wnd={scrollTo(){},addEventListener(){},speechSynthesis:{cancel(){},speak(){}},};
+  const ctx=vm.createContext({window:wnd,document,localStorage,navigator:{serviceWorker:{register:()=>Promise.resolve()}},matchMedia:()=>({matches:true}),SpeechSynthesisUtterance:function(){},speechSynthesis:wnd.speechSynthesis,setTimeout:fn=>{timers.set(++tid,fn);return tid},clearTimeout:id=>timers.delete(id),confirm:()=>true,console});
+  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
+  const n=id=>nodes[id];
+  function click(id){n(id).emit('click')}
+  function clickChild(id,key,value){const t=n(id).children.find(x=>x.dataset[key]===value);assert(t,'Missing '+id+' '+value);n(id).emit('click',{target:t})}
+  function open(world,id){clickChild('worldGrid','world',world);clickChild('worldGames','game',id)}
+  function pick(k){const el=n('tray').children.find(x=>x.dataset.k===k);assert(el);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointerup',{target:el})}
+  function target(k){clickChild('board','k',k)}
+  function flush(){const ts=[...timers.values()];timers.clear();ts.forEach(f=>f())}
+  function finish(){while(n('tray').children.length){const k=n('tray').children[0].dataset.k;pick(k);target(k)}flush();assert(n('win').open,'Win dialog not shown')}
+  return {n,open,click,pick,target,finish,flush,drag(k){const el=n('tray').children.find(x=>x.dataset.k===k);pointTarget=n('board').children.find(x=>x.dataset.k===k);n('tray').emit('pointerdown',{target:el});n('tray').emit('pointermove',{target:el,clientX:100,clientY:200});n('tray').emit('pointerup',{target:el,clientX:100,clientY:200});pointTarget=null}};
+}
+let r=runtime();
+const profile=()=>JSON.parse(stored.get('felix-world-profile-v1'));
+assert.equal(r.n('worldGrid').children.length,5);
+r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
+let k=r.n('tray').children[0].dataset.k;
+let w=r.n('board').children.find(t=>t.dataset.k!==k).dataset.k;
+r.pick(k);r.target(w);assert.equal(profile().stars,0);assert.match(r.n('hint').textContent,/Almost/);
+r.pick(k);r.target(k);assert.equal(profile().stars,1);
+assert.equal(profile().sessions.animals.done.length,1);
+r=runtime();assert.equal(r.n('continueButton').hidden,false);r.click('continueButton');
+assert.equal(r.n('roundCount').textContent,'1 / 2');r.finish();
+assert.equal(profile().rounds.animals,1);assert.equal(profile().stickers.animals,true);
+r.click('playAgain');assert.equal(r.n('tray').children.length,2);r.finish();
+r.click('playAgain');assert.equal(r.n('tray').children.length,3);r.finish();
+r.click('playAgain');r.finish();r.click('playAgain');r.finish();
+r.click('playAgain');assert.equal(r.n('tray').children.length,4);r.finish();
+r.click('winWorld');
+for(const [world,id] of [['jungle','feed'],['orchard','fruit'],['city','vehicles'],['learning','numbers'],['learning','shapes'],['dino','eggs']]){
+  r.open(world,id);
+  if(id==='eggs'){const keys=r.n('board').children.map(x=>x.dataset.k);for(const key of keys)for(let t=0;t<3;t++)r.target(key);r.flush();assert(r.n('win').open)}
+  else r.finish();
+  r.click('winWorld');
+}
+r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 7 stickers collected!');
+r.click('parentsButton');assert(r.n('parentGate').open);
+let [a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);
+r.n('gateAnswer').value=a+b; r.n('gateForm').emit('submit');assert(r.n('parentSettings').open);
+r.n('difficulty').value='explorer';r.n('difficulty').emit('change');
+r.n('sound').checked=false;r.n('sound').emit('change');
+r.n('lessMotion').checked=true;r.n('lessMotion').emit('change');r.click('settingsDone');
+r.click('brand');r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
+let prev=profile().stars;k=r.n('tray').children[0].dataset.k;r.drag(k);assert.equal(profile().stars,prev+1);
+assert.equal(profile().settings.difficulty,'explorer');assert.equal(profile().settings.sound,false);assert.equal(profile().settings.lessMotion,true);
+console.log('PASS: simulated UI events for all seven games; wrong/correct match, adaptive 2→3→4, pause/resume, seven stickers, parent options, drag hit test.');
+const offlineFiles=vm.runInNewContext(fs.readFileSync('sw.js','utf8')+'\nFILES',{self:{addEventListener(){}}});
+assert.equal(new Set(offlineFiles).size,offlineFiles.length);
+for(const path of offlineFiles)assert(fs.existsSync(path==='./'?'index.html':path),'Missing cached resource: '+path);
+const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+for(const icon of manifest.icons)assert(fs.existsSync(icon.src),'Missing icon: '+icon.src);
+console.log('PASS: '+offlineFiles.length+' cached resources and manifest icon paths exist.');
