@@ -1,0 +1,64 @@
+/* Everyday Adventures: large, illustrated play surfaces and calm visual feedback. */
+.life-grid{display:grid;grid-template-columns:repeat(var(--life-count,2),minmax(0,1fr));gap:9px}
+.life-choice,.garden-tool,.garden-plot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;padding:7px;color:#49603d;background:#fffdf6;border-color:#c5dcb5;box-shadow:0 3px 0 #c5dcb5;font-weight:850}
+.life-choice img,.garden-plot img,.garden-tool img{display:block;width:100%;height:clamp(58px,13vw,110px);object-fit:contain}
+.life-choice span:not(.life-star),.garden-tool span,.garden-plot small{font-size:clamp(.72rem,2vw,.95rem);line-height:1.15;text-align:center}
+.life-choice.selected,.garden-plot.selected,.garden-tool.active{border-color:#67a46a;background:#e6f9ce;outline:3px solid #bce4a1}
+.life-choice:disabled:not(.selected),.garden-tool:disabled{opacity:.55;box-shadow:none}
+.life-star{position:absolute;right:5px;top:3px;color:#efb43b;font-size:1.3rem;text-shadow:0 1px 1px #936527}
+.shopping-list,.pizza-recipe,.plant-collection{background:#fffdf4;border:2px solid #e2cf9f;border-radius:19px;padding:10px;text-align:center;color:#71552d}
+.shopping-list>strong,.pizza-recipe>strong,.plant-collection>strong,.market-shelf>strong{display:block;margin:0 0 7px;font-size:.92rem}
+.list-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 3px;min-width:0;background:#fff4d6;border:2px solid #e9d8a7;border-radius:12px;font-weight:850}
+.list-item img{width:100%;height:clamp(43px,11vw,75px);object-fit:contain}
+.list-item.collected{background:#e8f5de;border-color:#9dca8c}
+.qty-dots{display:flex;gap:3px;justify-content:center}
+.qty-dots i{width:10px;height:10px;border:1px solid #aaac80;border-radius:50%;background:#fff}
+.qty-dots i.filled{background:#79b66e;border-color:#5b9354}
+.market-shelf{padding:10px;background:linear-gradient(#fff2d8,#f8dfaf);border:2px solid #e4c58e;border-radius:19px;text-align:center;color:#805b32}
+.market-shelf .life-choice{background:#fffdf7;border-color:#e3c99c;box-shadow:0 3px 0 #e3c99c}
+.market-cart{display:flex;gap:10px;align-items:center;padding:9px;background:#eff6db;border:2px solid #c6d9a9;border-radius:17px}
+.market-basket{width:60px;height:60px;object-fit:contain}
+.market-cart>div{display:grid;flex:1;gap:3px;min-width:0;color:#4e6d43}
+.market-cart>div>span{font-size:.78rem}
+.life-primary{min-height:48px;padding:9px 15px;background:#ffda85;border-color:#d9ab54;box-shadow:0 3px 0 #d9ab54;color:#754b25;border-radius:15px;font-weight:850;text-align:center}
+.life-primary:disabled{opacity:.6;box-shadow:none}
+.pizza-counter{position:relative;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#ffe6d9 0 25px,#fff5eb 25px 50px);border:2px solid #e9bea6;border-radius:19px;padding:5px}
+.pizza-board{width:min(100%,265px);aspect-ratio:1;position:relative}
+.pizza-base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pizza-spot{position:absolute;display:grid;place-items:center;min-height:44px;width:26%;aspect-ratio:1;border:2px dashed #a96e38;border-radius:50%;background:#fff6b977;color:#9a592b;box-shadow:none;padding:4px;font-size:1.5rem}
+.pizza-spot.spot-0{left:23%;top:23%}.pizza-spot.spot-1{left:51%;top:23%}.pizza-spot.spot-2{left:23%;top:51%}.pizza-spot.spot-3{left:51%;top:51%}
+.pizza-spot img{width:100%;height:100%;object-fit:contain}.pizza-spot.topped{background:transparent;border-color:transparent}
+.pizza-spot:not(.topped):not(:disabled){outline:3px solid #ffeb80}
+.pizza-ready{filter:drop-shadow(0 0 11px #ffcb48)}
+.pizza-finish{display:flex;justify-content:center}
+.clinic-stage{border:2px solid #a8d7d8;background:#e5f6f7;border-radius:22px;padding:12px;text-align:center;color:#3e6b77}
+.clinic-patient{display:flex;gap:10px;align-items:center;justify-content:center}
+.patient-button{display:flex;flex-direction:column;align-items:center;width:55%;background:#fff9ed;border-color:#ccdfd8;box-shadow:none}
+.patient-button:not(:disabled){outline:3px solid #9bcfba;border-color:#6cb18e}
+.teddy-patient{width:100%;height:clamp(100px,27vw,190px);object-fit:contain}
+.teddy-help{font-size:.83rem;color:#377954}
+.clinic-cue{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;background:#fff;padding:8px;border-radius:17px;border:2px dashed #a0ced1}
+.clinic-cue img{width:100%;height:clamp(63px,17vw,116px);object-fit:contain}
+.clinic-cue strong{font-size:.87rem}
+.clinic-stage p{font-size:.78rem;margin:6px 0 0}
+.garden-stage{border:2px solid #a8cb8e;background:linear-gradient(#ccecf7 0 47%,#a5ce86 47%);border-radius:22px;padding:10px}
+.garden-sky{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:7px;color:#406850}
+.garden-sun{width:40px;height:40px;object-fit:contain}
+.garden-plot{padding:6px;background:#fff0cc;border-color:#b99254;box-shadow:0 3px 0 #b99254;min-height:104px;color:#6c542b}
+.garden-plot.selected{background:#f8facd;color:#436331}
+.garden-plot.grown{background:#e2f4cb;border-color:#8dbb72;box-shadow:none}
+.soil-patch{display:block;width:92%;height:clamp(32px,7vw,55px);border-radius:50%;background:radial-gradient(circle at 30% 60%,#714b2f 2px,transparent 3px),radial-gradient(circle at 65% 40%,#714b2f 2px,transparent 3px),linear-gradient(160deg,#bb8a5c,#906036);box-shadow:0 5px 0 #80502b55}
+.garden-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.garden-tool img{height:clamp(48px,12vw,90px)}
+.plant-collection{border-color:#b5d89f;background:#f2fae6;color:#527840}
+.plant-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.plant-stamp{position:relative;background:#ffffffa0;border:2px dashed #c0d2ab;border-radius:12px;padding:3px}
+.plant-stamp img{width:100%;height:47px;object-fit:contain;opacity:.3;filter:grayscale(1)}
+.plant-stamp.grown{border-style:solid;border-color:#87b671;background:#fff}.plant-stamp.grown img{opacity:1;filter:none}
+@media(max-width:540px){
+ .market-shelf .life-grid[style*="4"],.pizza-ingredients[style*="4"],.clinic-tools[style*="4"],.garden-plots[style*="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .life-grid{gap:6px}.life-choice{padding:5px;min-height:68px}.life-choice img{height:60px}
+ .market-cart{gap:6px;padding:7px}.market-basket{width:44px;height:44px}.life-primary{padding:8px 10px;font-size:.9rem}
+ .pizza-board{width:min(100%,230px)}.garden-plot{min-height:86px}.garden-plot img{height:58px}
+ .garden-tool{padding:5px;min-height:70px}.garden-tool img{height:45px}
+}
