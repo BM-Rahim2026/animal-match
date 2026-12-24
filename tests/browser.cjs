@@ -82,12 +82,18 @@ const server=http.createServer((req,res)=>{
     await open('construction','robot');await capture('robot');s=await st();
     await act('paint','berry');await act('part',s.bodies[0]);await capture('robot-painted');await act('paint','original');await act('part',s.bodies[1]);await page.locator('#win[open]').waitFor();assert.equal((await profile()).creative.robot.head,'berry');
     await page.locator('#winWorld').tap();await page.locator('#passportButton').tap();await capture('passport-phase8');assert(await page.locator('.passport-stamp.earned').count()>=14);
+    await page.locator('#passportBack').tap();await open('sky','sky');await capture('sky-flight');s=await st();
+    await act('steer','up');await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).altitude,0);
+    await act('fly','star');await act('altitude',String(s.route[1]));await act('fly','star');await capture('sky-arrival');
+    await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).done.length,2);await act('land','island');
+    await page.locator('#win[open]').waitFor();assert.equal((await profile()).stickers.sky,true);
+    await page.locator('#winWorld').tap();await page.locator('#passportButton').tap();await capture('passport-phase9');assert(await page.locator('.passport-stamp.earned').count()>=15);
     await page.locator('#passportBack').tap();await open('art','artist');assert(await page.locator('.artist-gallery').count());
-    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v8');return(await c.keys()).length});assert(cache>=205);
+    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v9');return(await c.keys()).length});assert(cache>=211);
     await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('#continueButton').tap();assert(await page.locator('.artist-gallery').count());
     await noOverflow();
     assert.equal(await page.locator('#adventureBoard img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).length),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS: Chromium touch-sized 390×844; twenty-one activity screens from phases 4–8 and passport, tap interactions, reload/resume, persistent room, garden and creative collections, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
+    console.log('PASS: Chromium touch-sized 390×844; twenty-two activity screens from phases 4–9 and passport, tap interactions, reload/resume, persistent room, garden and creative collections, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
   }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

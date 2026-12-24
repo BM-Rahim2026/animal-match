@@ -1,0 +1,44 @@
+/* Flight is calm and player-paced; bold controls work with tap and keyboard. */
+.sky-window{position:relative;overflow:hidden;border:2px solid #99cde4;border-radius:24px;background:linear-gradient(#78c6f4,#d5f0fe);height:clamp(255px,53vw,348px);isolation:isolate}
+.sky-lanes{display:grid;grid-template-rows:repeat(var(--sky-count,2),minmax(0,1fr));height:100%;padding:5px;gap:5px}
+.sky-lane{position:relative;min-height:0;padding:0;overflow:hidden;display:block;border:2px dashed #ffffffb3;background:#ffffff1d;box-shadow:none;border-radius:14px}
+.sky-lane.selected{border:3px solid #fff4bd;background:#ffefc33a}
+.sky-lane.goal:not(.selected){border-color:#ffdb84;background:#fff1bc2e}
+.lane-cloud{position:absolute;height:85%;width:32%;object-fit:contain;left:35%;top:8%;opacity:.83;pointer-events:none}
+.sky-lane:nth-child(even) .lane-cloud{left:39%;opacity:.65}
+.sky-lane-dot{position:absolute;right:13%;top:43%;width:12px;height:12px;border-radius:50%;background:#fff9;box-shadow:0 0 0 4px #ffffff3e}
+.sky-plane{position:absolute;z-index:3;width:46%;height:calc(100% / var(--sky-count,2) - 10px);object-fit:contain;left:2%;top:var(--plane-top);transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 4px 2px #35668b45);animation:sky-float 2.7s ease-in-out infinite}
+.sky-goal{position:absolute;right:4%;width:28%;height:96%;top:2%;display:grid;place-items:center;filter:drop-shadow(0 0 9px #ffde62)}
+.sky-goal-star{width:90%;height:90%;object-fit:contain;animation:sky-twinkle 1.8s ease-in-out infinite}
+.sky-controls{display:flex;justify-content:center;align-items:stretch;gap:9px}
+.sky-arrow,.sky-fly{display:flex;align-items:center;justify-content:center;gap:4px;min-height:60px;min-width:66px;border-radius:18px;border:2px solid #a5cde1;background:#effbff;color:#2f6990;box-shadow:0 4px 0 #a5cde1;padding:7px;font-weight:900}
+.sky-arrow{flex-direction:column;min-width:61px}
+.sky-arrow>span{font-size:1.8rem;line-height:1}
+.sky-arrow small{font-size:.76rem}
+.sky-arrow:disabled{opacity:.45;box-shadow:none}
+.sky-fly{flex:1;max-width:230px;background:#ffdf8d;border-color:#d8ab51;color:#775225;box-shadow:0 4px 0 #d8ab51;font-size:1.18rem}
+.sky-fly.ready{outline:3px solid #ffedb0;background:#ffdb63;border-color:#d9aa37}
+.sky-fly img{width:60px;height:53px;object-fit:contain}
+.sky-fly:disabled{box-shadow:none}
+.sky-collection{text-align:center;color:#6c642f;background:#fff9e5;border:2px solid #e6d5a0;border-radius:16px;padding:9px}
+.sky-collection strong{font-size:.92rem}
+.sky-star-row{display:flex;justify-content:center;gap:8px;margin-top:5px}
+.sky-star-slot{position:relative;width:clamp(45px,10vw,69px);height:clamp(45px,10vw,69px);border:2px dashed #d5cfaf;border-radius:13px;background:#fffef4}
+.sky-star-slot img{width:100%;height:100%;object-fit:contain;opacity:.27;filter:grayscale(1)}
+.sky-star-slot.collected{background:#ffefb2;border:2px solid #e5bd57}
+.sky-star-slot.collected img{opacity:1;filter:none}
+.sky-arrival{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#82cef8 0 48%,#43bcca 48%,#b5eff0);border:2px solid #8dcde2;border-radius:23px;height:clamp(240px,50vw,330px);display:flex;align-items:flex-end;justify-content:center}
+.sky-arrival>strong{position:absolute;z-index:4;bottom:9px;left:0;right:0;text-align:center;background:#edfdf6cc;padding:8px;color:#416f5c;font-size:1.15rem}
+.arrival-island{position:absolute;width:69%;height:83%;object-fit:contain;bottom:10%;right:2%;z-index:2}
+.arrival-plane{position:absolute;width:43%;height:51%;object-fit:contain;left:3%;top:2%;z-index:3;animation:sky-arrive 1.2s ease-in-out both}
+.sky-arrival.arrived .arrival-plane{width:36%;left:34%;top:28%;animation:none}
+.arrival-cloud{position:absolute;width:32%;height:25%;left:5%;top:2%;opacity:.73}
+.arrival-cloud img{width:100%;height:100%;object-fit:contain}
+.arrival-sun{position:absolute;right:8%;top:9%;border-radius:50%;width:48px;height:48px;background:#ffe38b;box-shadow:0 0 28px 9px #ffef9ec7}
+.sky-landing{max-width:260px}
+@keyframes sky-float{0%,100%{transform:translateY(-50%)}50%{transform:translateY(calc(-50% - 4px))}}
+@keyframes sky-twinkle{0%,100%{transform:scale(.94)}50%{transform:scale(1.02)}}
+@keyframes sky-arrive{from{transform:translate(-8%,0)}to{transform:translate(0,3%)}}
+@media(max-width:540px){.sky-window{height:clamp(235px,65vw,305px)}.sky-lanes{padding:4px;gap:4px}.sky-lane{border-radius:11px}.sky-controls{gap:7px}.sky-fly{font-size:1rem}.sky-fly img{width:49px;height:44px}.sky-arrow{min-width:56px;padding:5px}.sky-arrival{height:245px}}
+@media(prefers-reduced-motion:reduce){.sky-plane,.sky-goal-star,.arrival-plane{animation:none}}
+html[data-reduce="true"] .sky-plane,html[data-reduce="true"] .sky-goal-star,html[data-reduce="true"] .arrival-plane{animation:none}
