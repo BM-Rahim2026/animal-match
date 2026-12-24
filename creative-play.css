@@ -1,0 +1,93 @@
+/* Creative World: large play surfaces, authentic toy sprites and responsive controls. */
+.creative-grid{display:grid;grid-template-columns:repeat(var(--creative-count,2),minmax(0,1fr));gap:9px}
+.creative-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:7px;background:#fffef8;border-color:#c7d6bf;color:#456044;box-shadow:0 3px 0 #c7d6bf;font-weight:850}
+.creative-choice img{width:100%;height:clamp(54px,12vw,104px);object-fit:contain}
+.creative-choice span:not(.creative-star){line-height:1.15;text-align:center;font-size:clamp(.72rem,2.2vw,.94rem)}
+.creative-choice.selected{outline:3px solid #afd9a3;border-color:#6eab73;background:#e8f6d7}
+.creative-choice:disabled:not(.selected){opacity:.57;box-shadow:none}
+.creative-star{position:absolute;right:4px;top:3px;z-index:3;color:#ecb73a;font-size:1.2rem;text-shadow:0 1px #8e6a2c}
+.creative-primary{min-height:50px;padding:10px 19px;background:#ffdf91;border-color:#dcb765;color:#76542b;box-shadow:0 3px 0 #dcb765;border-radius:17px;font-weight:900}
+.creative-primary:disabled{opacity:.6;box-shadow:none}
+.creative-journal{border:2px solid #bfd5b1;background:#f1f8e6;padding:9px;border-radius:17px;color:#51704a;text-align:center}
+.creative-journal strong{display:block;margin-bottom:6px;font-size:.9rem}
+.journal-stamp{position:relative;min-width:0;border:2px dashed #bdc9af;background:#ffffff9c;border-radius:11px;padding:4px}
+.journal-stamp img{width:100%;height:clamp(43px,9vw,65px);object-fit:contain;opacity:.32;filter:grayscale(1)}
+.journal-stamp.earned{border:2px solid #94bf80;background:white}
+.journal-stamp.earned img{opacity:1;filter:none}
+.build-stage{padding:12px;background:linear-gradient(#cbeafb 0 65%,#c4e4a9 65%);border:2px solid #a4cfc3;border-radius:22px;color:#376b5a;text-align:center}
+.build-stage strong{display:block;margin:0 0 8px}
+.build-board{max-width:375px;margin:0 auto;gap:5px;padding:4px;background:#d7e2a99e;border-radius:15px}
+.build-slot{display:grid;place-items:center;position:relative;min-height:85px;height:clamp(85px,20vw,142px);background:#ffffff75;border:2px dashed #749b83;border-radius:12px;box-shadow:none;color:#5b8676;font-size:1.8rem;padding:4px}
+.build-slot:not(:disabled){border-color:#efb950;background:#fff3b6aa;outline:2px solid #ffcd5b}
+.build-slot.filled{border-color:transparent;background:#fafce649;padding:0}
+.build-slot img{width:100%;height:100%;min-height:0;object-fit:contain}
+.rail-stage{padding:11px;background:linear-gradient(#d2edfb,#f8f4db 65%,#d5e6b1 65%);border:2px solid #b5d4c3;border-radius:22px}
+.rail-map{gap:5px}
+.rail-station{min-width:0;display:flex;align-items:center;flex-direction:column;position:relative;padding:5px;border:2px solid #b4cabb;background:#ffffffa8;border-radius:14px}
+.rail-station.current{background:#fff0b8;border-color:#e3b75d;outline:2px solid #ffe589}
+.rail-station.delivered{background:#d9f3d0;border-color:#81bb7a}
+.station-icon{width:100%;height:clamp(42px,11vw,83px);object-fit:contain}
+.station-parcel{width:100%;height:clamp(30px,8vw,52px);object-fit:contain}
+.rail-track{position:relative;display:flex;gap:8px;align-items:center;justify-content:center;min-height:100px;padding:6px 6px 15px;overflow:hidden}
+.rail-sleeper{position:absolute;bottom:8px;left:0;right:0;height:19px;background:repeating-linear-gradient(90deg,#a18c72 0 6px,transparent 6px 25px);border-top:4px solid #8d8980;border-bottom:4px solid #8d8980}
+.driver-train{width:48%;max-width:180px;height:100px;object-fit:contain;z-index:1}
+.station-cue{position:relative;min-width:0;max-width:130px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;background:#fffef6;border:2px solid #d3c49b;border-radius:15px;font-size:.82rem;font-weight:850;color:#795f35;text-align:center}
+.station-cue img{width:100%;height:50px;object-fit:contain}
+.drive-control,.chest-control{display:flex;justify-content:center}
+.butterfly-stage{background:linear-gradient(#d2eef9 0 35%,#b8e49e 35%);color:#4c7743;border:2px solid #a6cf92;border-radius:22px;padding:10px;text-align:center}
+.butterfly-stage strong{display:block;margin-bottom:8px}
+.flower-spot{position:relative;display:grid;place-items:end center;min-width:0;min-height:110px;padding:8px 3px;border:2px dashed #90b778;border-radius:16px;background:#f6f9de9c;box-shadow:none}
+.flower-spot:not(:disabled){outline:3px solid #ffe49b;border-color:#e5b34a}
+.flower-spot.landed{border:2px solid #8fba76;background:#ecf8d6}
+.meadow-flower{width:100%;height:clamp(56px,14vw,100px);object-fit:contain}
+.landed-butterfly{position:absolute;width:69%;height:66%;object-fit:contain;left:15%;top:0;transform:rotate(-8deg);filter:drop-shadow(0 3px 2px #57774244)}
+.treasure-stage{padding:11px;border:2px solid #d9c38e;border-radius:21px;background:linear-gradient(130deg,#f8eac5,#e5d7b2);color:#80663c;text-align:center}
+.clue-card{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px;background:#fff9e4;border:2px dashed #c9a96c;border-radius:13px;margin-bottom:10px}
+.clue-card img{width:66px;height:62px;object-fit:contain}
+.clue-card .creative-star{position:static}
+.treasure-map .creative-choice{border-color:#d3be8f;background:#fff7df;color:#785f36;box-shadow:0 3px 0 #d3be8f}
+.treasure-map .discovered{background:#d9efd1;border-color:#b0cc9e}
+.chest-button{display:flex;align-items:center;gap:10px}
+.chest-button img{width:76px;height:62px;object-fit:contain}
+.robot-stage{padding:10px;border:2px solid #b2c9e1;border-radius:22px;background:linear-gradient(#e6f2fa,#c5d9ed);text-align:center;color:#466783}
+.robot-stage>strong{display:block;margin-bottom:8px}
+.robot-workbench{display:grid;position:relative;grid-template-columns:1fr 1.25fr;grid-template-rows:repeat(2,minmax(95px,auto));gap:8px;max-width:350px;margin:0 auto}
+.robot-slot{display:grid;place-items:center;position:relative;min-width:0;min-height:100px;padding:3px;background:#ffffff86;border:2px solid #b4c6d5;border-radius:17px;box-shadow:none}
+.robot-slot.available{border:2px dashed #749cb9;background:#f7fbfe}
+.robot-slot.available:not(:disabled){outline:3px solid #ffe194;border-color:#dfb44e;background:#fff9d6}
+.robot-slot.painted{background:#dcf0ce;border-color:#9ac684}
+.robot-head{grid-row:1;grid-column:1}
+.robot-body{grid-row:1;grid-column:2}
+.robot-arms{grid-row:2;grid-column:1}
+.robot-legs{grid-row:2;grid-column:2}
+.robot-piece{display:block;width:100%;height:100%}
+.robot-piece img{width:100%;height:clamp(80px,19vw,128px);object-fit:contain}
+.paint-swatch{width:52px;max-width:90%;aspect-ratio:1;border-radius:50%;border:3px solid #ffffff;box-shadow:0 1px 3px #66807770}
+.paint-choice{min-height:74px}
+.mini-robot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:270px;margin:0 auto}
+.mini-robot .robot-piece img{height:53px}
+@media(max-width:540px){
+ .creative-grid{gap:6px}
+ .block-palette[style*="4"],.cargo-palette[style*="4"],.butterfly-palette[style*="4"],.meadow-grid[style*="4"],.treasure-map[style*="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .creative-choice{padding:5px;min-height:70px}
+ .creative-choice img{height:61px}
+ .build-slot{height:100px}
+ .rail-stage,.butterfly-stage,.treasure-stage,.robot-stage{padding:8px}
+ .rail-track{min-height:88px}.driver-train{height:85px}
+ .flower-spot{min-height:88px}
+ .robot-workbench{gap:6px;grid-template-rows:repeat(2,minmax(85px,auto))}
+ .robot-slot{min-height:85px}
+ .paint-swatch{width:44px}
+}
+/* Assembled robot preview updates immediately as each part is customized. */
+.robot-layout{display:flex;align-items:center;justify-content:center;gap:12px}
+.robot-layout .mini-robot{width:43%;max-width:200px;flex-shrink:0;margin:0}
+.robot-workbench{flex:1;min-width:0}
+.mini-robot{position:relative;display:block;aspect-ratio:.83;width:100%;max-width:125px;margin:0 auto}
+.mini-robot .robot-piece{position:absolute;display:block}
+.mini-robot .robot-piece img{width:100%;height:100%;object-fit:contain}
+.mini-robot .mini-head{width:58%;height:43%;top:0;left:21%;z-index:3}
+.mini-robot .mini-body{width:47%;height:42%;top:31%;left:26.5%;z-index:2}
+.mini-robot .mini-arms{width:95%;height:45%;top:30%;left:2.5%;z-index:1}
+.mini-robot .mini-legs{width:54%;height:37%;top:64%;left:23%;z-index:1}
+@media(max-width:540px){.robot-layout{gap:6px}.robot-layout .mini-robot{width:38%}.robot-workbench{grid-template-columns:repeat(2,minmax(0,1fr))}.robot-piece img{height:76px}}
