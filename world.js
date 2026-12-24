@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY,window.FELIX_QUEST_PLAY,window.FELIX_LIFE_PLAY];
+  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY,window.FELIX_QUEST_PLAY,window.FELIX_LIFE_PLAY,window.FELIX_CREATIVE_PLAY];
   const playModule=g=>PLAY_MODULES.find(m=>m.isAdventure(g));
   const ADV={
     games:PLAY_MODULES.flatMap(m=>m.games),meta:Object.assign({},...PLAY_MODULES.map(m=>m.meta)),
@@ -36,7 +36,10 @@
     {id:'space',name:'Space Station',description:'Fly your rocket and explore the Moon and planets.',games:['space'],art:['img/quests/rocket.webp','img/quests/saturn.webp'],bg:'#dcd9ff',border:'#b0a9e5'},
     {id:'ocean',name:'Ocean World',description:'Dive on a submarine and photograph sea friends.',games:['ocean'],art:['img/quests/submarine.webp','img/quests/octopus.webp'],bg:'#c9eef4',border:'#91cddd'},
     {id:'market',name:'Felix Market',description:'Find groceries and fill a pretend shopping basket.',games:['market'],art:['img/life/milk.webp','img/life/bread.webp'],bg:'#fff0cc',border:'#e8c77c'},
-    {id:'garden',name:'Magic Garden',description:'Plant seeds, water them and grow a plant collection.',games:['garden'],art:['img/life/watering-can.webp','img/life/seedling.webp'],bg:'#dff3d4',border:'#a6d09a'}
+    {id:'garden',name:'Magic Garden',description:'Grow plants and guide butterflies to flowers.',games:['garden','butterfly'],art:['img/life/watering-can.webp','img/life/seedling.webp'],bg:'#dff3d4',border:'#a6d09a'},
+    {id:'construction',name:'Build & Create',description:'Build colorful toy structures and design your own robot friend.',games:['builder','robot'],art:['img/create/block-red.webp','img/create/robot-head.webp'],bg:'#e2e7ff',border:'#b7c2e9'},
+    {id:'railway',name:'Felix Railway',description:'Drive the train and deliver parcels to charming little stations.',games:['driver'],art:['img/create/station.webp','img/home/locomotive.webp'],bg:'#d8edf7',border:'#a4cbdc'},
+    {id:'treasure',name:'Treasure Island',description:'Follow picture clues and fill a collection of treasures.',games:['treasure'],art:['img/create/chest.webp','img/create/parcel.webp'],bg:'#f8e2b7',border:'#dec08c'}
   ];
   WORLDS.unshift(WORLDS.splice(WORLDS.findIndex(w=>w.id==='home'),1)[0]);
   const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
@@ -46,7 +49,7 @@
   const screens = ['homeScreen','worldScreen','gameScreen','albumScreen','passportScreen'];
   const tray = $('tray'), board = $('board'), adventureBoard = $('adventureBoard');
   const defaultSettings = () => ({difficulty:'auto',sound:true,voice:true,lessMotion:false});
-  const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,room:window.FELIX_HOME_PLAY.prefRoom(),careCount:0,gallery:[],gardenPlants:[],settings:defaultSettings()});
+  const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,room:window.FELIX_HOME_PLAY.prefRoom(),careCount:0,gallery:[],gardenPlants:[],creative:window.FELIX_CREATIVE_PLAY.validateCreative(null),settings:defaultSettings()});
   const validNumber = n => Number.isSafeInteger(n) && n >= 0;
   function loadProfile(){
     const p=freshProfile();
@@ -58,6 +61,7 @@
       if(validNumber(old.careCount))p.careCount=old.careCount;
       p.gallery=window.FELIX_LEARNING_PLAY.validateGallery(old.gallery);
       p.gardenPlants=window.FELIX_LIFE_PLAY.validateGarden(old.gardenPlants);
+      p.creative=window.FELIX_CREATIVE_PLAY.validateCreative(old.creative);
       for(const g of GAMES){
         if(validNumber(old.rounds?.[g.id]))p.rounds[g.id]=old.rounds[g.id];
         if(old.stickers?.[g.id]===true)p.stickers[g.id]=true;
@@ -302,7 +306,7 @@
     newSticker=profile.stickers[G.id]!==true;
     newWorldStamp=worldProgress(worldFor(G.id))===0;
     profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
-    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine','space','ocean','fossil','heroes','market','kitchen','clinic','garden'].includes(G.mode)?1100:650);
+    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine','space','ocean','fossil','heroes','market','kitchen','clinic','garden','builder','driver','butterfly','treasure','robot'].includes(G.mode)?1100:650);
   }
   function correct(k){
     S.done.push(k);profile.stars++;selected=null;
@@ -449,7 +453,7 @@
   });
   $('settingsDone').addEventListener('click',()=>$('parentSettings').close());
   $('resetProgress').addEventListener('click',()=>{
-    if(!confirm('Reset all saved stars, stickers, games, Felix’s care history, room, saved pictures and plant collection on this device? This cannot be undone.'))return;
+    if(!confirm('Reset all saved stars, stickers, games, Felix’s care history, room, saved pictures, plant collection and creative designs/collections on this device? This cannot be undone.'))return;
     const settings=profile.settings;profile=freshProfile();profile.settings=settings;G=null;S=null;persist();$('parentSettings').close();showHome();
   });
   let installPrompt=null;
