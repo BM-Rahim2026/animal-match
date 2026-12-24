@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY,window.FELIX_QUEST_PLAY];
+  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY,window.FELIX_QUEST_PLAY,window.FELIX_LIFE_PLAY];
   const playModule=g=>PLAY_MODULES.find(m=>m.isAdventure(g));
   const ADV={
     games:PLAY_MODULES.flatMap(m=>m.games),meta:Object.assign({},...PLAY_MODULES.map(m=>m.meta)),
@@ -23,18 +23,20 @@
   const WORLDS = [
     {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals, feed them and find hidden friends.',games:['animals','feed','hide'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
     {id:'orchard',name:'Fruit Garden',description:'Discover colorful, delicious fruits.',games:['fruit'],art:['img/f-apple-top.webp','img/f-pineapple-top.webp'],bg:'#ffedc6',border:'#eac57e'},
-    {id:'city',name:'Felix City',description:'Build vehicles, wash muddy cars and help animal friends.',games:['vehicles','dress','wash','train','heroes'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
+    {id:'city',name:'Felix City',description:'Build vehicles, wash muddy cars and help friends at Teddy’s toy clinic.',games:['vehicles','dress','wash','train','heroes','clinic'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
     {id:'learning',name:'Learning Tree',description:'Play with numbers, stars, shapes and colors.',games:['numbers','shapes','colors'],art:['img/n-three-num.webp','img/s-star-color.webp'],bg:'#eadcf9',border:'#cbb5eb'},
     {id:'dino',name:'Surprise Island',description:'Hatch magical eggs and dig for dinosaur fossils.',games:['eggs','fossil'],art:['img/g-dino-2.webp','img/quests/skull.webp'],bg:'#fce0dc',border:'#efb7a9'},
     {id:'playground',name:'Felix Playground',description:'Pop magical bubbles and help Felix celebrate his birthday.',games:['bubble','birthday'],art:['img/adventure/cake.webp','img/adventure/balloons.webp'],bg:'#fff0c4',border:'#e7c075'},
     {id:'farm',name:'Felix Farm',description:'Listen to farm friends and pack a picnic.',games:['safari','picnic'],art:['img/play/cow.webp','img/play/basket.webp'],bg:'#d4f0ce',border:'#a4cf9a'},
-    {id:'cafe',name:'Felix Café',description:'Build a colorful ice cream and decorate it.',games:['icecream'],art:['img/play/sundae.webp','img/play/cherry.webp'],bg:'#f9deed',border:'#e6b4d0'},
+    {id:'cafe',name:'Felix Café',description:'Build an ice cream or decorate a pretend pizza.',games:['icecream','kitchen'],art:['img/play/sundae.webp','img/play/cherry.webp'],bg:'#f9deed',border:'#e6b4d0'},
     {id:'home',name:'Felix’s Home',description:'Care for your monkey friend, decorate your room and follow a morning story.',games:['pet','house','routine'],art:['img/e-monkey.webp','img/home/bed.webp'],bg:'#fff0cf',border:'#e4c185'},
     {id:'music',name:'Music Land',description:'Make little tunes with colorful instruments.',games:['music'],art:['img/home/xylophone.webp','img/home/drum.webp'],bg:'#e5def9',border:'#c6b4eb'},
     {id:'feelings',name:'Feelings Forest',description:'Explore the different expressions on Felix’s face.',games:['feelings'],art:['img/learn/happy.webp','img/learn/surprised.webp'],bg:'#e7f3db',border:'#bbdca8'},
     {id:'art',name:'Art Studio',description:'Make colorful pictures and keep your own little gallery.',games:['artist'],art:['img/learn/rainbow.webp','img/learn/butterfly.webp'],bg:'#f8e0ef',border:'#e4b7d1'},
     {id:'space',name:'Space Station',description:'Fly your rocket and explore the Moon and planets.',games:['space'],art:['img/quests/rocket.webp','img/quests/saturn.webp'],bg:'#dcd9ff',border:'#b0a9e5'},
-    {id:'ocean',name:'Ocean World',description:'Dive on a submarine and photograph sea friends.',games:['ocean'],art:['img/quests/submarine.webp','img/quests/octopus.webp'],bg:'#c9eef4',border:'#91cddd'}
+    {id:'ocean',name:'Ocean World',description:'Dive on a submarine and photograph sea friends.',games:['ocean'],art:['img/quests/submarine.webp','img/quests/octopus.webp'],bg:'#c9eef4',border:'#91cddd'},
+    {id:'market',name:'Felix Market',description:'Find groceries and fill a pretend shopping basket.',games:['market'],art:['img/life/milk.webp','img/life/bread.webp'],bg:'#fff0cc',border:'#e8c77c'},
+    {id:'garden',name:'Magic Garden',description:'Plant seeds, water them and grow a plant collection.',games:['garden'],art:['img/life/watering-can.webp','img/life/seedling.webp'],bg:'#dff3d4',border:'#a6d09a'}
   ];
   WORLDS.unshift(WORLDS.splice(WORLDS.findIndex(w=>w.id==='home'),1)[0]);
   const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
@@ -44,7 +46,7 @@
   const screens = ['homeScreen','worldScreen','gameScreen','albumScreen','passportScreen'];
   const tray = $('tray'), board = $('board'), adventureBoard = $('adventureBoard');
   const defaultSettings = () => ({difficulty:'auto',sound:true,voice:true,lessMotion:false});
-  const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,room:window.FELIX_HOME_PLAY.prefRoom(),careCount:0,gallery:[],settings:defaultSettings()});
+  const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,room:window.FELIX_HOME_PLAY.prefRoom(),careCount:0,gallery:[],gardenPlants:[],settings:defaultSettings()});
   const validNumber = n => Number.isSafeInteger(n) && n >= 0;
   function loadProfile(){
     const p=freshProfile();
@@ -55,6 +57,7 @@
       p.room=window.FELIX_HOME_PLAY.validateRoom(old.room,p.stars);
       if(validNumber(old.careCount))p.careCount=old.careCount;
       p.gallery=window.FELIX_LEARNING_PLAY.validateGallery(old.gallery);
+      p.gardenPlants=window.FELIX_LIFE_PLAY.validateGarden(old.gardenPlants);
       for(const g of GAMES){
         if(validNumber(old.rounds?.[g.id]))p.rounds[g.id]=old.rounds[g.id];
         if(old.stickers?.[g.id]===true)p.stickers[g.id]=true;
@@ -299,7 +302,7 @@
     newSticker=profile.stickers[G.id]!==true;
     newWorldStamp=worldProgress(worldFor(G.id))===0;
     profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
-    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine','space','ocean','fossil','heroes'].includes(G.mode)?1100:650);
+    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine','space','ocean','fossil','heroes','market','kitchen','clinic','garden'].includes(G.mode)?1100:650);
   }
   function correct(k){
     S.done.push(k);profile.stars++;selected=null;
@@ -446,7 +449,7 @@
   });
   $('settingsDone').addEventListener('click',()=>$('parentSettings').close());
   $('resetProgress').addEventListener('click',()=>{
-    if(!confirm('Reset all saved stars, stickers, games, Felix’s care history, room and saved pictures on this device? This cannot be undone.'))return;
+    if(!confirm('Reset all saved stars, stickers, games, Felix’s care history, room, saved pictures and plant collection on this device? This cannot be undone.'))return;
     const settings=profile.settings;profile=freshProfile();profile.settings=settings;G=null;S=null;persist();$('parentSettings').close();showHome();
   });
   let installPrompt=null;

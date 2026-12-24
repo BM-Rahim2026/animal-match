@@ -1,6 +1,7 @@
 // Versioned offline shell: only cache this app's own files.
-const C='felix-world-v6';
-const FILES=['./','index.html','world.css','adventures.css','explorations.css','home-play.css','learning-play.css','quest-play.css','games.js','adventures.js','explorations.js','home-play.js','learning-play.js','quest-play.js','world.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','img/logo.webp',
+const C='felix-world-v7';
+const FILES=['./','index.html','world.css','adventures.css','explorations.css','home-play.css','learning-play.css','quest-play.css','life-play.css','games.js','adventures.js','explorations.js','home-play.js','learning-play.js','quest-play.js','life-play.js','world.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','img/logo.webp',
+ ...['milk','bread','tomato','carrot','pizza-base','cheese','mushroom','pepper','olives','stethoscope','thermometer','bandage','reward-star','seeds','watering-can','seedling'].map(k=>'img/life/'+k+'.webp'),
  ...['rocket','earth','saturn','mars','moon','submarine','fish','turtle','octopus','starfish','camera','skull','ribs','tail','legs','skeleton'].map(k=>'img/quests/'+k+'.webp'),
  ...['happy','sad','surprised','angry','red','yellow','blue','green','butterfly','rainbow','flower','heart','wake','brush','wash','dress'].map(k=>'img/learn/'+k+'.webp'),
  ...['banana','soap','brush','teddy','xylophone','drum','bell','maracas','locomotive','green-wagon','red-wagon','purple-wagon','bed','rug','lamp','plant'].map(k=>'img/home/'+k+'.webp'),

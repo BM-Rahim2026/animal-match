@@ -49,12 +49,30 @@ const server=http.createServer((req,res)=>{
     await open('dino','fossil');await capture('fossil');s=await st();for(const k of s.sites){await act('dig',k);await act('dig',k);await act('exhibit',k)}await page.locator('#win[open]').waitFor();
     await open('city','heroes');await capture('heroes');s=await st();const heroTools={dog:'water',cat:'blanket',duck:'basket',bunny:'teddy'};for(const k of s.order){await act('tool',heroTools[k]);await act('help',k)}await page.locator('#win[open]').waitFor();
     await page.locator('#winWorld').tap();await page.locator('#passportButton').tap();await capture('passport');assert(await page.locator('.passport-stamp.earned').count()>=9);
+    await page.locator('#passportBack').tap();
+    await open('market','market');await capture('market');s=await st();
+    assert(await page.locator('[data-action="checkout"]').isDisabled());
+    await act('grocery',s.list[0]);await page.reload();await page.locator('#continueButton').tap();
+    assert.equal((await st()).basket[s.list[0]],1);
+    for(const k of s.list)for(let i=(await st()).basket[k];i<s.quantities[k];i++)await act('grocery',k);
+    await act('checkout','finish');await page.locator('#win[open]').waitFor();
+    await open('cafe','kitchen');await capture('pizza');s=await st();
+    for(let i=0;i<s.recipe.length;i++){await act('topping',s.recipe[i]);await act('place-topping',String(i))}
+    await act('bake','pretend');await page.locator('#win[open]').waitFor();
+    await open('city','clinic');await capture('toy-clinic');s=await st();
+    for(const k of s.order){await act('clinic-tool',k);await act('pretend','teddy')}await page.locator('#win[open]').waitFor();
+    await open('garden','garden');await capture('garden');s=await st();
+    await act('plot',s.plots[0]);await act('plant','seed');await act('water','can');
+    await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).growth[s.plots[0]],2);
+    await act('sunshine','sun');await act('plot',s.plots[1]);await act('plant','seed');await act('water','can');await act('sunshine','sun');
+    await page.locator('#win[open]').waitFor();assert.equal((await profile()).gardenPlants.length,2);
+    await page.locator('#winWorld').tap();await page.locator('#passportButton').tap();await capture('passport-phase7');assert(await page.locator('.passport-stamp.earned').count()>=11);
     await page.locator('#passportBack').tap();await open('art','artist');assert(await page.locator('.artist-gallery').count());
-    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v6');return(await c.keys()).length});assert(cache>=169);
+    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v7');return(await c.keys()).length});assert(cache>=187);
     await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('#continueButton').tap();assert(await page.locator('.artist-gallery').count());
     await noOverflow();
     assert.equal(await page.locator('#adventureBoard img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).length),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS: Chromium touch-sized 390×844; twelve activity screens from phases 4–6 and passport, tap interactions, reload/resume, persistent room, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
+    console.log('PASS: Chromium touch-sized 390×844; sixteen activity screens from phases 4–7 and passport, tap interactions, reload/resume, persistent room, garden collection, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
   }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
