@@ -17,11 +17,13 @@
   <link rel="stylesheet" href="explorations.css">
   <link rel="stylesheet" href="home-play.css">
   <link rel="stylesheet" href="learning-play.css">
+  <link rel="stylesheet" href="quest-play.css">
   <script src="games.js" defer></script>
   <script src="adventures.js" defer></script>
   <script src="explorations.js" defer></script>
   <script src="home-play.js" defer></script>
   <script src="learning-play.js" defer></script>
+  <script src="quest-play.js" defer></script>
   <script src="world.js" defer></script>
 </head>
 <body>
@@ -50,6 +52,7 @@
       <div class="hero-landscape" aria-hidden="true"><i class="cloud one"></i><i class="cloud two"></i><i class="sun"></i><i class="hill hill-one"></i><i class="hill hill-two"></i><i class="hill hill-three"></i></div>
       <button id="felixButton" class="felix-mascot" aria-label="Say hello to Felix"><img src="img/e-monkey.webp" alt=""></button>
     </section>
+    <button id="passportButton" class="passport-launch" aria-label="Open my adventure passport"><img src="img/quests/earth.webp" alt=""><div>My adventure passport<small id="passportSummary"></small></div><b aria-hidden="true">→</b></button>
     <section aria-labelledby="exploreTitle">
       <div class="section-head"><h2 id="exploreTitle">Where shall we go?</h2><span id="homeStage" class="stage-pill"></span></div>
       <div id="worldGrid" class="world-grid"></div>
@@ -87,8 +90,16 @@
   <main id="albumScreen" class="screen album-screen" hidden>
     <button class="back-link" id="albumBack">← All worlds</button>
     <section class="album-intro"><div><h1>My sticker book</h1><p>Play each game to collect its special sticker!</p><b id="stickerCount"></b></div><img src="img/e-monkey.webp" alt=""></section>
+    <button id="albumPassport" class="passport-launch"><img src="img/quests/earth.webp" alt=""><div>My adventure passport<small>See the worlds you have explored</small></div><b aria-hidden="true">→</b></button>
     <div id="stickerGrid" class="sticker-grid"></div>
     <p class="album-note">Your stickers and stars are always yours. Keep exploring at your own pace.</p>
+  </main>
+
+  <main id="passportScreen" class="screen passport-screen" hidden>
+    <button class="back-link" id="passportBack">← All worlds</button>
+    <section class="passport-intro"><div><h1>My adventure passport</h1><p>Finish a game in a world to earn its special stamp.</p><strong id="passportCount" aria-live="polite"></strong></div><img src="img/quests/earth.webp" alt=""></section>
+    <div id="passportGrid" class="passport-grid" aria-label="World passport stamps"></div>
+    <p class="album-note">Tap any world to explore it. Your stamps never expire.</p>
   </main>
 
   <dialog class="modal" id="win" aria-labelledby="winTitle">

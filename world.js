@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY];
+  const PLAY_MODULES=[window.FELIX_ADVENTURES,window.FELIX_EXPLORATIONS,window.FELIX_HOME_PLAY,window.FELIX_LEARNING_PLAY,window.FELIX_QUEST_PLAY];
   const playModule=g=>PLAY_MODULES.find(m=>m.isAdventure(g));
   const ADV={
     games:PLAY_MODULES.flatMap(m=>m.games),meta:Object.assign({},...PLAY_MODULES.map(m=>m.meta)),
@@ -23,23 +23,25 @@
   const WORLDS = [
     {id:'jungle',name:'Felix Jungle',description:'Meet friendly animals, feed them and find hidden friends.',games:['animals','feed','hide'],art:['img/e-monkey.webp','img/c-lion-head.webp'],bg:'#cfeeda',border:'#9ed4ad'},
     {id:'orchard',name:'Fruit Garden',description:'Discover colorful, delicious fruits.',games:['fruit'],art:['img/f-apple-top.webp','img/f-pineapple-top.webp'],bg:'#ffedc6',border:'#eac57e'},
-    {id:'city',name:'Felix City',description:'Build vehicles, dress up Felix and wash muddy cars.',games:['vehicles','dress','wash','train'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
+    {id:'city',name:'Felix City',description:'Build vehicles, wash muddy cars and help animal friends.',games:['vehicles','dress','wash','train','heroes'],art:['img/v-car-front.webp','img/adventure/firefighter.webp'],bg:'#cfeaff',border:'#a5c9ed'},
     {id:'learning',name:'Learning Tree',description:'Play with numbers, stars, shapes and colors.',games:['numbers','shapes','colors'],art:['img/n-three-num.webp','img/s-star-color.webp'],bg:'#eadcf9',border:'#cbb5eb'},
-    {id:'dino',name:'Surprise Island',description:'Tap magical eggs and meet adorable babies.',games:['eggs'],art:['img/g-dino-2.webp','img/g-chick-0.webp'],bg:'#fce0dc',border:'#efb7a9'},
+    {id:'dino',name:'Surprise Island',description:'Hatch magical eggs and dig for dinosaur fossils.',games:['eggs','fossil'],art:['img/g-dino-2.webp','img/quests/skull.webp'],bg:'#fce0dc',border:'#efb7a9'},
     {id:'playground',name:'Felix Playground',description:'Pop magical bubbles and help Felix celebrate his birthday.',games:['bubble','birthday'],art:['img/adventure/cake.webp','img/adventure/balloons.webp'],bg:'#fff0c4',border:'#e7c075'},
     {id:'farm',name:'Felix Farm',description:'Listen to farm friends and pack a picnic.',games:['safari','picnic'],art:['img/play/cow.webp','img/play/basket.webp'],bg:'#d4f0ce',border:'#a4cf9a'},
     {id:'cafe',name:'Felix Café',description:'Build a colorful ice cream and decorate it.',games:['icecream'],art:['img/play/sundae.webp','img/play/cherry.webp'],bg:'#f9deed',border:'#e6b4d0'},
     {id:'home',name:'Felix’s Home',description:'Care for your monkey friend, decorate your room and follow a morning story.',games:['pet','house','routine'],art:['img/e-monkey.webp','img/home/bed.webp'],bg:'#fff0cf',border:'#e4c185'},
     {id:'music',name:'Music Land',description:'Make little tunes with colorful instruments.',games:['music'],art:['img/home/xylophone.webp','img/home/drum.webp'],bg:'#e5def9',border:'#c6b4eb'},
     {id:'feelings',name:'Feelings Forest',description:'Explore the different expressions on Felix’s face.',games:['feelings'],art:['img/learn/happy.webp','img/learn/surprised.webp'],bg:'#e7f3db',border:'#bbdca8'},
-    {id:'art',name:'Art Studio',description:'Make colorful pictures and keep your own little gallery.',games:['artist'],art:['img/learn/rainbow.webp','img/learn/butterfly.webp'],bg:'#f8e0ef',border:'#e4b7d1'}
+    {id:'art',name:'Art Studio',description:'Make colorful pictures and keep your own little gallery.',games:['artist'],art:['img/learn/rainbow.webp','img/learn/butterfly.webp'],bg:'#f8e0ef',border:'#e4b7d1'},
+    {id:'space',name:'Space Station',description:'Fly your rocket and explore the Moon and planets.',games:['space'],art:['img/quests/rocket.webp','img/quests/saturn.webp'],bg:'#dcd9ff',border:'#b0a9e5'},
+    {id:'ocean',name:'Ocean World',description:'Dive on a submarine and photograph sea friends.',games:['ocean'],art:['img/quests/submarine.webp','img/quests/octopus.webp'],bg:'#c9eef4',border:'#91cddd'}
   ];
   WORLDS.unshift(WORLDS.splice(WORLDS.findIndex(w=>w.id==='home'),1)[0]);
   const STAGES = {explorer:{name:'Little Explorer',size:2},adventurer:{name:'Curious Adventurer',size:3},genius:{name:'Little Genius',size:4}};
   const STAGE_BY_SIZE = {2:STAGES.explorer.name,3:STAGES.adventurer.name,4:STAGES.genius.name};
   const KEY = 'felix-world-profile-v1';
   const $ = id => document.getElementById(id);
-  const screens = ['homeScreen','worldScreen','gameScreen','albumScreen'];
+  const screens = ['homeScreen','worldScreen','gameScreen','albumScreen','passportScreen'];
   const tray = $('tray'), board = $('board'), adventureBoard = $('adventureBoard');
   const defaultSettings = () => ({difficulty:'auto',sound:true,voice:true,lessMotion:false});
   const freshProfile = () => ({version:1,stars:0,rounds:{},stickers:{},sessions:{},lastGame:null,room:window.FELIX_HOME_PLAY.prefRoom(),careCount:0,gallery:[],settings:defaultSettings()});
@@ -78,7 +80,7 @@
     return s.heads.length===keys.length&&new Set(s.heads).size===keys.length&&s.heads.every(k=>keys.includes(k));
   }
   let profile=loadProfile(), activeScreen='homeScreen', currentWorld=WORLDS[0], G=null, S=null, selected=null, drag=null, celebrationTimer=null, audioContext=null;
-  let newSticker=false, roundFinished=false, safariAudio=null;
+  let newSticker=false, newWorldStamp=false, roundFinished=false, safariAudio=null;
   function persist(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch(e){}}
   function applyMotion(){document.documentElement.dataset.reduce=String(profile.settings.lessMotion)}
   const motionOff=()=>profile.settings.lessMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -146,6 +148,7 @@
   function showHome(){
     stopVoice();setScreen('homeScreen');
     $('homeStage').textContent=homeStage();
+    $('passportSummary').textContent=stampCount()+' of '+WORLDS.length+' world stamps';
     $('worldGrid').innerHTML=WORLDS.map(w=>{
       const completed=w.games.every(id=>profile.stickers[id]);
       return '<button class="world-card" data-world="'+w.id+'" aria-label="Explore '+w.name+'">'+
@@ -170,6 +173,17 @@
       return '<button class="game-card" data-game="'+id+'" aria-label="'+progress+' '+m.name+'">'+
         '<img class="game-art" src="'+m.art+'" alt=""><div class="game-card-foot"><div><h2>'+m.name+'</h2><p>'+m.description+'</p>'+(finished?'<p>★ '+finished+' round'+(finished===1?'':'s')+' completed</p>':'')+'</div><span class="play-chip">'+progress+' ▶</span></div></button>';
     }).join('');
+  }
+  const worldProgress=w=>w.games.filter(id=>profile.stickers[id]===true).length;
+  const stampCount=()=>WORLDS.filter(w=>worldProgress(w)>0).length;
+  function showPassport(){
+    stopVoice();setScreen('passportScreen');
+    $('passportCount').textContent=stampCount()+' of '+WORLDS.length+' stamps collected!';
+    $('passportGrid').innerHTML=WORLDS.map(w=>{
+      const n=worldProgress(w),earned=n>0;
+      return '<button class="passport-stamp'+(earned?' earned':'')+'" data-passport="'+w.id+'" aria-label="Explore '+w.name+', '+n+' of '+w.games.length+' games completed"><div class="passport-circle"><img src="'+w.art[0]+'" alt="">'+(earned?'<span class="quest-star" aria-hidden="true">★</span>':'')+'</div><span>'+w.name+'</span><small>'+(earned?'Stamp earned!':'Discover me!')+'</small><div class="passport-meter" aria-hidden="true"><i style="--progress:'+Math.round(n/w.games.length*100)+'%"></i></div><small>'+n+' / '+w.games.length+' games</small></button>';
+    }).join('');
+    $('passportGrid').querySelectorAll('[data-passport]').forEach(el=>setWorldColors(el,WORLDS.find(w=>w.id===el.dataset.passport)));
   }
   function showAlbum(){
     stopVoice();setScreen('albumScreen');
@@ -206,7 +220,7 @@
     G=g;currentWorld=worldFor(id);
     const stored=profile.sessions[id];
     S=(!fresh&&validSession(G,stored))?copy(stored):createRound(G);
-    roundFinished=false;newSticker=false;selected=null;drag=null;
+    roundFinished=false;newSticker=false;newWorldStamp=false;selected=null;drag=null;
     setScreen('gameScreen');
     $('gameBack').textContent='← '+currentWorld.name;
     $('gameTitle').textContent=g.title;
@@ -283,8 +297,9 @@
     roundFinished=true;
     profile.rounds[G.id]=(profile.rounds[G.id]||0)+1;
     newSticker=profile.stickers[G.id]!==true;
+    newWorldStamp=worldProgress(worldFor(G.id))===0;
     profile.stickers[G.id]=true;delete profile.sessions[G.id];persist();
-    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine'].includes(G.mode)?1100:650);
+    celebrationTimer=setTimeout(showWin,['story','picnic','icecream','wash','house','train','pet','music','artist','routine','space','ocean','fossil','heroes'].includes(G.mode)?1100:650);
   }
   function correct(k){
     S.done.push(k);profile.stars++;selected=null;
@@ -319,7 +334,7 @@
     if(activeScreen!=='gameScreen'||!roundFinished)return;
     const w=worldFor(G.id),next=w.games[w.games.indexOf(G.id)+1];
     $('winTitle').textContent='Wonderful!';
-    $('winText').textContent=G.won+' You earned '+S.bodies.length+' stars this round.';
+    $('winText').textContent=G.won+' You earned '+S.bodies.length+' stars this round.'+(newWorldStamp?' You collected a '+w.name+' passport stamp!':'');
     $('winSticker').hidden=!newSticker;
     if(newSticker)$('winSticker').innerHTML='<img src="'+GAME_META[G.id].art+'" alt=""><strong>New sticker!<br>'+GAME_META[G.id].sticker+'</strong>';
     $('nextGame').hidden=!next;
@@ -388,6 +403,10 @@
   $('worldBack').addEventListener('click',showHome);
   $('gameBack').addEventListener('click',()=>showWorld(currentWorld.id));
   $('albumButton').addEventListener('click',showAlbum);
+  $('passportButton').addEventListener('click',showPassport);
+  $('albumPassport').addEventListener('click',showPassport);
+  $('passportBack').addEventListener('click',showHome);
+  $('passportGrid').addEventListener('click',e=>{const el=e.target.closest('[data-passport]');if(el)showWorld(el.dataset.passport)});
   $('albumBack').addEventListener('click',showHome);
   $('continueButton').addEventListener('click',()=>{if(profile.lastGame)openGame(profile.lastGame)});
   $('listen').addEventListener('click',()=>{if(!G)return;const sound=ADV.soundFor(G,S),melody=ADV.melodyFor(G,S);if(melody&&profile.settings.sound)playNotes(melody);else if(sound&&profile.settings.sound)playAnimalSound(sound);else say(ADV.isAdventure(G)?ADV.prompt(G,S,profile.settings):G.hint,true)});

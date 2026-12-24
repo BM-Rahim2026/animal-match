@@ -1,0 +1,99 @@
+/* Open-ended adventure worlds, touch-friendly exploration, and the travel passport. */
+.quest-space{background:radial-gradient(ellipse at 45% 40%,#435eac,#202a65 70%);color:#fff;padding:14px;border:2px solid #6074b7;border-radius:23px}
+.space-map{display:grid;grid-template-columns:repeat(var(--space-size,3),minmax(0,1fr));gap:7px;max-width:470px;margin:0 auto}
+.space-cell{position:relative;isolation:isolate;min-width:0;aspect-ratio:1;background:#ffffff0d;border:2px solid #c5d9ff33;border-radius:15px;padding:5px;display:grid;place-items:center;box-shadow:none}
+.space-cell.reachable{background:#93c8ff25;border-color:#bbdefb;box-shadow:inset 0 0 0 2px #5f95c6}
+.space-cell.ship{border:2px solid #ffce65;background:#e6af3830}
+.space-cell.visited{border-color:#93dfae}
+.space-planet,.space-rocket{object-fit:contain;width:100%;height:100%;max-height:108px}
+.space-rocket{position:absolute;z-index:2;width:73%;height:79%;filter:drop-shadow(0 2px 4px #1d264a88)}
+.space-cell.planet.ship .space-planet{opacity:.5}
+.space-dot{display:block;width:5px;height:5px;background:#fff;opacity:.6;border-radius:50%;box-shadow:12px -14px 0 -1px #fff,-11px 13px 0 -1px #fff}
+.quest-star{position:absolute;right:5px;top:3px;color:#f6c246;font-size:1.3rem;text-shadow:0 1px 2px #694a28;z-index:3}
+.space-controls{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.space-arrow{width:52px;min-height:48px;font-size:1.7rem;color:#28457e;background:#f5f6ff;border:2px solid #b7c8eb;border-radius:14px;box-shadow:0 3px 0 #a4b3d8}
+.space-arrow:disabled{opacity:.4;box-shadow:none}
+.quest-destinations,.friends-strip{display:flex;justify-content:center;align-items:center;gap:8px;margin:8px 0 0}
+.quest-destinations>div{display:grid;justify-items:center;position:relative;padding:5px;min-width:0;flex:1;max-width:100px;border-radius:12px;background:#ffffff17}
+.quest-destinations img{width:48px;height:43px;object-fit:contain}
+.quest-destinations span:not(.quest-star){font-size:.76rem;font-weight:800;text-align:center;color:#fff}
+.quest-ocean{position:relative;overflow:hidden;background:linear-gradient(#a8e2ff,#4aaed1 48%,#247ca5);border:2px solid #91d4e6;padding:12px;border-radius:23px;color:#fff}
+.ocean-top{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:10px;font-weight:900;text-shadow:0 2px #2d82a7}
+.submarine{width:82px;height:65px;object-fit:contain}
+.ocean-reef{display:grid;grid-template-columns:repeat(var(--quest-count,2),minmax(0,1fr));gap:10px}
+.sea-friend{min-width:0;min-height:100px;position:relative;padding:6px;display:grid;place-items:center;border:2px dashed #ffffff70;border-radius:22px;background:#ffffff20;box-shadow:none}
+.sea-friend img{width:100%;height:clamp(75px,17vw,135px);object-fit:contain}
+.sea-friend.selected{outline:4px solid #fff1a2;border-color:#ffe981;background:#c8eeff55}
+.sea-friend.photographed{border-color:#adf6bd;background:#a5e8bb55;opacity:.75}
+.ocean-camera{display:flex;align-items:center;justify-content:center;gap:15px;margin:10px 0}
+.camera-button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:64px;padding:6px 14px;border-radius:17px;background:#f3e6ff;border:2px solid #c8aadf;color:#64468c;box-shadow:0 4px 0 #c8aadf}
+.camera-button img{width:60px;height:54px;object-fit:contain}
+.camera-button:disabled{opacity:.5;box-shadow:none}
+.ocean-camera>span{font-size:.82rem;color:#416b74;font-weight:800}
+.photo-strip{padding:10px;background:#f3fcff;border:2px solid #c9e5ed;border-radius:17px;text-align:center}
+.photo-list{display:flex;justify-content:center;gap:7px;margin-top:8px}
+.ocean-photo{min-width:0;min-height:60px;flex:1;max-width:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;background:white;border:2px solid #bddbe3;border-radius:10px;padding:3px;box-shadow:0 2px 0 #b4d3b9}
+.ocean-photo img{max-width:100%;height:50px;object-fit:contain}
+.ocean-photo small{font-size:.63rem;font-weight:800;color:#365b70}
+.ocean-photo.empty{border:2px dashed #b0ccd4;background:#d8eff4;color:#70a1b1;opacity:.65}
+.quest-grid{display:grid;grid-template-columns:repeat(var(--quest-count,2),minmax(0,1fr));gap:9px;margin-top:10px}
+.dig-field,.museum{border:2px solid #e2c18a;border-radius:20px;padding:12px;background:#f6e0b3;text-align:center;color:#7a572b}
+.dig-site,.museum-slot,.quest-choice{min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px;min-height:104px;border-radius:16px;border:2px solid #d8b880;background:#fff0cd;box-shadow:0 3px 0 #d8b880;font-weight:850;color:#815d26}
+.dig-site img,.museum-slot img,.quest-choice img{width:100%;height:clamp(67px,13vw,110px);object-fit:contain}
+.dig-site small,.museum-slot small{font-size:.72rem;font-weight:800;text-align:center}
+.sand-mound{border-radius:50% 50% 32% 34%;width:90%;height:55px;display:block;background:radial-gradient(circle at 20% 30%,#c99653 2px,transparent 3px),radial-gradient(circle at 72% 65%,#b48b50 2px,transparent 3px),radial-gradient(circle at 65% 15%,#fff0c1 2px,transparent 3px),linear-gradient(145deg,#f3c97d,#c49c58);box-shadow:0 5px 0 #a97d434c}
+.sand-mound.brushed{height:35px;background:linear-gradient(150deg,#e3b46c,#c99d56);border-top:3px dashed #fff5bd}
+.dig-site.uncovered{background:#fff8df}
+.dig-site.held,.museum-slot.match{outline:3px solid #e6a642;border-color:#be8133}
+.dig-site.placed{opacity:.55;box-shadow:none}
+.museum{margin-top:10px;background:#f0f5e6;border-color:#c0d1ad;color:#50693f}
+.museum-slot{background:#fffdf5;border:2px dashed #b3bea5;color:#6e805d;box-shadow:none}
+.museum-slot .fossil-shape{opacity:.25;filter:grayscale(1)}
+.museum-slot.filled{background:#e7f2df;border-color:#93c486}
+.museum-slot.filled .fossil-shape{opacity:1;filter:none}
+.museum p{font-size:.78rem;margin:6px 0 0;color:#6e7c5c}
+.skeleton-display img{width:min(100%,300px);height:155px;object-fit:contain}
+.kindness-stage{padding:13px;background:#e4f4dd;border:2px solid #bedbb0;border-radius:22px}
+.hero-friend{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;color:#355a3a}
+.hero-animal{width:43%;height:clamp(105px,24vw,180px);object-fit:contain}
+.hero-friend>div{flex:1}
+.hero-friend strong{font-size:1.3rem}
+.hero-friend p{font-size:.9rem;line-height:1.3;margin:5px 0;color:#49634b}
+.quest-choice{background:white;border-color:#c7dfbf;box-shadow:0 3px 0 #c7dfbf;color:#49634b}
+.quest-choice span{font-size:clamp(.75rem,2.5vw,.95rem)}
+.quest-choice.selected{background:#e0f7ce;border-color:#94c784;outline:3px solid #c4eca6}
+.help-row{display:flex;justify-content:center;align-items:center;margin-top:12px}
+.help-button{min-height:59px;background:#f5c7dc;border:2px solid #dc8caf;color:#903658;font-size:1.24rem;padding:12px 22px;border-radius:18px;box-shadow:0 4px 0 #d38caf}
+.friends-strip>div{position:relative;min-width:0;background:#f5f9ed;border:1px solid #cdddc5;padding:5px;border-radius:12px;flex:1;max-width:87px}
+.friends-strip img{width:100%;height:46px;object-fit:contain;display:block}
+/* The passport is permanent progress derived from completed game stickers. */
+.passport-launch{width:100%;display:flex;align-items:center;gap:13px;margin-top:16px;text-align:left;padding:13px 15px;background:#fff3cf;border:2px solid #e4c47f;border-radius:21px;color:#765927;box-shadow:0 4px 0 #e4c47f;font-weight:850}
+.passport-launch:active{transform:translateY(2px);box-shadow:none}
+.passport-launch img{width:48px;height:48px;object-fit:contain}
+.passport-launch>div{display:flex;flex:1;flex-direction:column;gap:2px}
+.passport-launch small{font-size:.77rem;color:#826d42}
+.passport-launch b{font-size:1.25rem}
+.passport-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px;border:2px solid #e3c783;border-radius:25px;background:linear-gradient(130deg,#fff4d2,#e2f3ed);color:#5d4b30}
+.passport-intro h1{font-size:clamp(1.5rem,4vw,2.3rem);margin:0 0 5px}
+.passport-intro p{margin:5px 0;font-size:.92rem}
+.passport-intro img{width:100px;height:100px;object-fit:contain}
+.passport-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:16px}
+.passport-stamp{background:var(--world-bg,#ecf8ee);border:2px solid var(--world-border,#c6dbce);border-radius:19px;padding:10px;display:flex;flex-direction:column;align-items:center;min-width:0;gap:6px;text-align:center;color:#345644;box-shadow:0 3px 0 var(--world-border,#c6dbce);font-weight:800}
+.passport-circle{position:relative;width:82px;height:82px;border:3px dashed var(--world-border,#c6dbce);border-radius:50%;background:#ffffff80;display:grid;place-items:center}
+.passport-circle img{width:67px;height:67px;object-fit:contain}
+.passport-stamp:not(.earned) .passport-circle img{opacity:.43}
+.passport-stamp.earned .passport-circle{border:3px solid #599a69;outline:2px dashed #77a981;outline-offset:1px}
+.passport-stamp span{font-size:.85rem;line-height:1.15}
+.passport-stamp small{color:#526e5a;font-size:.73rem}
+.passport-meter{height:7px;border-radius:8px;background:#ffffffa0;overflow:hidden;width:100%}
+.passport-meter i{display:block;background:#69a87a;height:100%;width:var(--progress,0%)}
+.passport-stamp .quest-star{font-size:1.2rem;right:-4px;top:-4px}
+@media(max-width:540px){
+ .quest-space,.quest-ocean{padding:9px}
+ .space-map{gap:5px}.space-cell{padding:3px;border-radius:11px}.space-arrow{min-height:45px;width:48px}
+ .quest-destinations{gap:4px}.quest-destinations img{width:38px;height:34px}.quest-destinations span:not(.quest-star){font-size:.66rem}
+ .ocean-reef[style*="4"],.quest-grid[style*="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ocean-reef{gap:7px}.sea-friend{min-height:83px}.ocean-reef[style*="4"] .sea-friend img{height:68px}
+ .quest-grid{gap:7px}.dig-field,.museum{padding:8px}.dig-site,.museum-slot,.quest-choice{min-height:85px;padding:4px}.quest-grid[style*="4"] img{height:59px}
+ .passport-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.passport-stamp{padding:8px}
+}

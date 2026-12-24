@@ -42,11 +42,19 @@ const server=http.createServer((req,res)=>{
     await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).placements.length,1);
     await act('sticker','rainbow');await act('place','3');await page.locator('#win[open]').waitFor();assert.equal((await profile()).gallery.length,1);
     await open('art','artist');await capture('artist-gallery');assert(await page.locator('.artist-gallery').count());
-    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v5');return(await c.keys()).length});assert(cache>=151);
+    await open('space','space');await capture('space');s=await st();
+    await page.locator('.space-cell[data-value="'+s.locations[s.bodies[0]]+'"]').tap();await page.reload();await page.locator('#continueButton').tap();assert.equal((await st()).rocket,s.locations[s.bodies[0]]);
+    await page.locator('.space-cell[data-value="'+s.locations[s.bodies[1]]+'"]').tap();await page.locator('#win[open]').waitFor();
+    await open('ocean','ocean');await capture('ocean');s=await st();for(const k of s.bodies){await act('spot',k);await act('snap','photo')}await page.locator('#win[open]').waitFor();
+    await open('dino','fossil');await capture('fossil');s=await st();for(const k of s.sites){await act('dig',k);await act('dig',k);await act('exhibit',k)}await page.locator('#win[open]').waitFor();
+    await open('city','heroes');await capture('heroes');s=await st();const heroTools={dog:'water',cat:'blanket',duck:'basket',bunny:'teddy'};for(const k of s.order){await act('tool',heroTools[k]);await act('help',k)}await page.locator('#win[open]').waitFor();
+    await page.locator('#winWorld').tap();await page.locator('#passportButton').tap();await capture('passport');assert(await page.locator('.passport-stamp.earned').count()>=9);
+    await page.locator('#passportBack').tap();await open('art','artist');assert(await page.locator('.artist-gallery').count());
+    const cache=await page.evaluate(async()=>{const c=await caches.open('felix-world-v6');return(await c.keys()).length});assert(cache>=169);
     await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.locator('#continueButton').tap();assert(await page.locator('.artist-gallery').count());
     await noOverflow();
     assert.equal(await page.locator('#adventureBoard img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).length),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS: Chromium touch-sized 390×844; all eight activity screens from phases 4 and 5, tap interactions, reload/resume, persistent room, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
+    console.log('PASS: Chromium touch-sized 390×844; twelve activity screens from phases 4–6 and passport, tap interactions, reload/resume, persistent room, locked color, service worker and offline gallery assets; no horizontal overflow or page errors.');
   }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
