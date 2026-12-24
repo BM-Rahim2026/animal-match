@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),adventureCode=fs.readFileSync('adventures.js','utf8'),explorationCode=fs.readFileSync('explorations.js','utf8'),homeCode=fs.readFileSync('home-play.js','utf8'),learningCode=fs.readFileSync('learning-play.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
+const html=fs.readFileSync('index.html','utf8'),gameCode=fs.readFileSync('games.js','utf8'),adventureCode=fs.readFileSync('adventures.js','utf8'),explorationCode=fs.readFileSync('explorations.js','utf8'),homeCode=fs.readFileSync('home-play.js','utf8'),learningCode=fs.readFileSync('learning-play.js','utf8'),questCode=fs.readFileSync('quest-play.js','utf8'),appCode=fs.readFileSync('world.js','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
 for(const m of appCode.matchAll(/\$\('([^']+)'\)/g))assert(ids.includes(m[1]),'Missing HTML element '+m[1]);
@@ -25,7 +25,7 @@ function runtime(){
   const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
   const wnd={scrollTo(){},addEventListener(){},speechSynthesis:{cancel(){},speak(){}},};
   const ctx=vm.createContext({window:wnd,document,localStorage,navigator:{serviceWorker:{register:()=>Promise.resolve()}},matchMedia:()=>({matches:true}),Audio:function(url){this.play=()=>{played.push(url);return Promise.resolve()};this.pause=()=>{}},SpeechSynthesisUtterance:function(){},speechSynthesis:wnd.speechSynthesis,setTimeout:fn=>{timers.set(++tid,fn);return tid},clearTimeout:id=>timers.delete(id),confirm:()=>true,console});
-  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(adventureCode,ctx,{filename:'adventures.js'});vm.runInContext(explorationCode,ctx,{filename:'explorations.js'});vm.runInContext(homeCode,ctx,{filename:'home-play.js'});vm.runInContext(learningCode,ctx,{filename:'learning-play.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
+  vm.runInContext(gameCode,ctx,{filename:'games.js'});vm.runInContext(adventureCode,ctx,{filename:'adventures.js'});vm.runInContext(explorationCode,ctx,{filename:'explorations.js'});vm.runInContext(homeCode,ctx,{filename:'home-play.js'});vm.runInContext(learningCode,ctx,{filename:'learning-play.js'});vm.runInContext(questCode,ctx,{filename:'quest-play.js'});vm.runInContext(appCode,ctx,{filename:'world.js'});
   const n=id=>nodes[id];
   function click(id){n(id).emit('click')}
   function clickChild(id,key,value){const t=n(id).children.find(x=>x.dataset[key]===value);assert(t,'Missing '+id+' '+value);n(id).emit('click',{target:t})}
@@ -39,7 +39,7 @@ function runtime(){
 }
 let r=runtime();
 const profile=()=>JSON.parse(stored.get('felix-world-profile-v1'));
-assert.equal(r.n('worldGrid').children.length,12);
+assert.equal(r.n('worldGrid').children.length,14);
 r.open('jungle','animals');assert.equal(r.n('tray').children.length,2);
 let k=r.n('tray').children[0].dataset.k;
 let w=r.n('board').children.find(t=>t.dataset.k!==k).dataset.k;
@@ -60,7 +60,7 @@ for(const [world,id] of [['jungle','feed'],['orchard','fruit'],['city','vehicles
   else r.finish();
   r.click('winWorld');
 }
-r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 23 stickers collected!');
+r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'7 of 27 stickers collected!');
 r.click('brand');
 // Four new play modes: progress, no negative stars, no repeat-outfit farming.
 r.open('city','dress');
@@ -86,7 +86,7 @@ r=runtime();r.click('continueButton');assert.equal(special().storyCount,1);
 r.adventure('add-balloon','balloons');assert.equal(profile().stars,before+2);
 r.adventure('party-choice','gift');r.flush();assert(r.n('win').open);assert.equal(profile().stars,before+3);
 assert.equal(profile().stickers.birthday,true);
-r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'11 of 23 stickers collected!');
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'11 of 27 stickers collected!');
 // Phase 3: listen, wash, stack, and pack; all start at the two-choice stage.
 r.click('brand');r.open('farm','safari');st=special();assert.equal(st.challengeSize,2);before=profile().stars;
 r.adventure('listen','sound');assert.equal(r.played[0],'audio/safari/'+st.order[0]+'.mp3');
@@ -116,7 +116,7 @@ r.adventure('picnic-choice','basket');r.adventure('pack','sandwich');assert.equa
 r=runtime();r.click('continueButton');assert.equal(special().packed,1);
 r.adventure('pack','sandwich');r.adventure('picnic-choice','blanket');r.flush();
 assert(r.n('win').open);assert.equal(profile().stars,before+3);assert.equal(profile().stickers.picnic,true);
-r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'15 of 23 stickers collected!');
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'15 of 27 stickers collected!');
 // Phase 4: care, melody, wagon patterns, and a room that stays decorated.
 r.click('brand');r.open('home','pet');st=special();before=profile().stars;
 r.adventure('care',st.choices.find(k=>k!==st.order[0]));assert.equal(profile().stars,before);
@@ -137,7 +137,7 @@ r=runtime();r.click('continueButton');assert.equal(profile().room.bed,'mint');as
 r.adventure('decorate','berry');r.adventure('decorate','ocean');r.adventure('decorate','original');r.flush();assert(r.n('win').open);
 assert.equal(profile().stickers.house,true);assert.equal(profile().room.rug,'berry');assert.equal(profile().room.lamp,'ocean');
 r.click('playAgain');assert.match(r.n('adventureBoard').innerHTML,/room-bed theme-mint/);for(let i=0;i<4;i++)r.adventure('decorate','mint');r.flush();
-r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'19 of 23 stickers collected!');
+r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'19 of 27 stickers collected!');
 // Phase 5: emotion recognition, color sorting, gentle morning sequence and persistent creative art.
 for(const [world,id,action] of [['feelings','feelings','feeling'],['learning','colors','color'],['home','routine','morning']]){
  r.click('brand');r.open(world,id);st=special();before=profile().stars;assert.equal(st.challengeSize,2);
@@ -156,7 +156,36 @@ r.adventure('place','4');r.flush();assert(r.n('win').open);assert.equal(profile(
 assert.equal(profile().gallery[0].background,'pink');assert.equal(profile().gallery[0].placements[1].sticker,'rainbow');
 r.click('playAgain');assert.match(r.n('adventureBoard').innerHTML,/My saved pictures/);
 for(let i=0;i<2;i++){r.adventure('sticker','heart');r.adventure('place',String(i))}r.flush();
-r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'23 of 23 stickers collected!');
+r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'23 of 27 stickers collected!');
+// New adventure modes. Existing 12 worlds automatically earn passport stamps from old stickers.
+r.click('albumPassport');assert.equal(r.n('passportCount').textContent,'12 of 14 stamps collected!');
+assert.equal(r.n('passportGrid').children.length,14);
+r.click('passportBack');r.open('space','space');st=special();before=profile().stars;assert.equal(st.gridSize,3);
+r.adventure('fly',String(st.locations[st.bodies[0]]));assert.equal(profile().stars,before+1);
+r=runtime();r.click('continueButton');assert.equal(special().rocket,st.locations[st.bodies[0]]);
+r.adventure('fly',String(st.locations[st.bodies[1]]));r.flush();assert(r.n('win').open);assert.equal(profile().stickers.space,true);assert.match(r.n('winText').textContent,/passport stamp/);
+r.click('winWorld');r.click('passportButton');assert.equal(r.n('passportCount').textContent,'13 of 14 stamps collected!');
+r.click('passportBack');r.open('ocean','ocean');st=special();before=profile().stars;
+r.adventure('snap','photo');assert.equal(profile().stars,before);
+r.adventure('spot',st.bodies[0]);assert.equal(profile().stars,before);
+r=runtime();r.click('continueButton');assert.equal(special().selected,st.bodies[0]);
+r.adventure('snap','photo');assert.equal(profile().stars,before+1);
+r.adventure('spot',st.bodies[1]);r.adventure('snap','photo');r.flush();assert(r.n('win').open);assert.equal(profile().stickers.ocean,true);
+r.click('winWorld');r.open('dino','fossil');st=special();before=profile().stars;
+r.adventure('dig',st.sites[0]);assert.equal(profile().stars,before);assert.equal(special().digs[st.sites[0]],1);
+r=runtime();r.click('continueButton');r.adventure('dig',st.sites[0]);assert.equal(special().held,st.sites[0]);
+r.adventure('exhibit',st.sites[1]);assert.equal(profile().stars,before);
+r.adventure('exhibit',st.sites[0]);assert.equal(profile().stars,before+1);
+r.adventure('dig',st.sites[1]);r.adventure('dig',st.sites[1]);r.adventure('exhibit',st.sites[1]);r.flush();assert(r.n('win').open);assert.equal(profile().stickers.fossil,true);
+assert.match(r.n('adventureBoard').innerHTML,/skeleton-display/);
+r.click('winWorld');r.open('city','heroes');st=special();before=profile().stars;
+const heroTools={dog:'water',cat:'blanket',duck:'basket',bunny:'teddy'};
+r.adventure('tool',st.choices.find(k=>k!==heroTools[st.order[0]]));assert.equal(profile().stars,before);
+r.adventure('tool',heroTools[st.order[0]]);assert.equal(profile().stars,before);
+r=runtime();r.click('continueButton');assert.equal(special().ready,true);
+r.adventure('help',st.order[0]);r.adventure('tool',heroTools[st.order[1]]);r.adventure('help',st.order[1]);r.flush();assert(r.n('win').open);assert.equal(profile().stickers.heroes,true);
+r.click('winWorld');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'27 of 27 stickers collected!');
+r.click('albumPassport');assert.equal(r.n('passportCount').textContent,'14 of 14 stamps collected!');r.click('passportBack');
 r.click('parentsButton');assert(r.n('parentGate').open);
 let [a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);
 r.n('gateAnswer').value=a+b; r.n('gateForm').emit('submit');assert(r.n('parentSettings').open);
@@ -168,8 +197,8 @@ let prev=profile().stars;k=r.n('tray').children[0].dataset.k;r.drag(k);assert.eq
 assert.equal(profile().settings.difficulty,'explorer');assert.equal(profile().settings.sound,false);assert.equal(profile().settings.lessMotion,true);
 r.click('brand');r.click('parentsButton');[a,b]=r.n('gateQuestion').textContent.match(/\d+/g).map(Number);r.n('gateAnswer').value=a+b;r.n('gateForm').emit('submit');r.n('difficulty').value='genius';r.n('difficulty').emit('change');r.click('settingsDone');
 r.open('playground','birthday');assert.equal(special().challengeSize,4);assert.equal(special().options.cake.length,4);assert.equal(special().bodies.length,3);
-for(const [world,id] of [['farm','safari'],['city','wash'],['cafe','icecream'],['farm','picnic'],['home','pet'],['music','music'],['city','train'],['home','house'],['feelings','feelings'],['learning','colors'],['home','routine'],['art','artist']]){r.click('brand');r.open(world,id);assert.equal(special().challengeSize,4);if(id==='safari')assert.match(r.n('adventureBoard').innerHTML,/Sound is off/);if(id==='icecream')assert.equal(special().bodies.length,5);if(id==='picnic')assert.equal(special().options.basket.length,4)}
-console.log('PASS: simulated UI events for all twenty-three games; correct/wrong match, adaptive 2→3→4, pause/resume, twenty-three stickers, parent options, drag, outfits, hidden friends, bubbles, birthday, safari audio and hint, three-stage wash, ice cream stacking and topping, picnic resume, caring moments, melody patterns, wagon order, persistent room and color unlocks, emotional faces, color recognition, morning sequencing and saved artwork.');
+for(const [world,id] of [['farm','safari'],['city','wash'],['cafe','icecream'],['farm','picnic'],['home','pet'],['music','music'],['city','train'],['home','house'],['feelings','feelings'],['learning','colors'],['home','routine'],['art','artist'],['space','space'],['ocean','ocean'],['dino','fossil'],['city','heroes']]){r.click('brand');r.open(world,id);assert.equal(special().challengeSize,4);if(id==='safari')assert.match(r.n('adventureBoard').innerHTML,/Sound is off/);if(id==='icecream')assert.equal(special().bodies.length,5);if(id==='picnic')assert.equal(special().options.basket.length,4)}
+console.log('PASS: simulated UI events for all twenty-seven games; correct/wrong match, adaptive 2→3→4, pause/resume, twenty-seven stickers, parent options, drag, outfits, hidden friends, bubbles, birthday, safari audio and hint, three-stage wash, ice cream stacking and topping, picnic resume, caring moments, melody patterns, wagon order, persistent room and color unlocks, emotional faces, color recognition, morning sequencing, saved artwork, space navigation, ocean photography, fossil excavation, rescue missions and passport stamps.');
 const offlineFiles=vm.runInNewContext(fs.readFileSync('sw.js','utf8')+'\nFILES',{self:{addEventListener(){}}});
 assert.equal(new Set(offlineFiles).size,offlineFiles.length);
 for(const path of offlineFiles)assert(fs.existsSync(path==='./'?'index.html':path),'Missing cached resource: '+path);
@@ -185,7 +214,7 @@ stored.set('felix-world-profile-v1', JSON.stringify({
 r=runtime();assert.equal(r.n('totalStars').textContent,'9');
 r.click('continueButton');assert.equal(r.n('roundCount').textContent,'1 / 2');
 assert.equal(profile().stickers.animals,true);assert.equal(profile().rounds.animals,2);
-r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'1 of 23 stickers collected!');
+r.click('brand');r.click('albumButton');assert.equal(r.n('stickerCount').textContent,'1 of 27 stickers collected!');
 console.log('PASS: phase-one profile migration preserves stars, stickers and unfinished round.');
 // Upgrade a profile created by phase 2, including its unfinished party adventure.
 stored.set('felix-world-profile-v1', JSON.stringify({
@@ -232,3 +261,31 @@ for(let j=0;j<4;j++){
 assert.equal(profile().gallery.length,3);assert.equal(profile().rounds.artist,4);assert.equal(profile().gallery[2].placements.length,3);
 r=runtime();r.open('art','artist');assert.equal(profile().gallery.length,3);
 console.log('PASS: creative gallery persists the last three completed pictures and adapts from two to three stickers.');
+
+// Phase 5 creative gallery and ongoing picture survive a Phase 6 upgrade.
+stored.set('felix-world-profile-v1',JSON.stringify({
+ version:1,stars:40,rounds:{artist:1,house:1},stickers:{artist:true,house:true},
+ sessions:{artist:{game:'artist',bodies:['step-0','step-1'],heads:[],done:['step-0'],taps:{},challengeSize:2,background:'pink',selected:'rainbow',placements:[{pos:0,sticker:'flower'}]}},
+ lastGame:'artist',room:{bed:'mint',rug:'berry',lamp:'ocean',plant:'original'},careCount:2,
+ gallery:[{background:'sky',placements:[{pos:1,sticker:'heart'},{pos:4,sticker:'butterfly'}]}],settings:{difficulty:'auto',sound:false,voice:false,lessMotion:true}
+}));
+r=runtime();r.click('continueButton');assert.equal(special().selected,'rainbow');assert.equal(profile().gallery.length,1);assert.equal(profile().careCount,2);assert.equal(profile().room.lamp,'ocean');assert.equal(profile().stars,40);
+r.click('brand');r.click('passportButton');assert.equal(r.n('passportCount').textContent,'2 of 14 stamps collected!');
+console.log('PASS: Phase 5 gallery, room and unfinished artwork migrate; passport stamps are retroactive.');
+// Longer space rounds restrict the rocket to adjacent cells; movement alone does not award stars.
+stored.set('felix-world-profile-v1',JSON.stringify({version:1,stars:0,rounds:{space:5},stickers:{},sessions:{},lastGame:null,settings:{difficulty:'auto',sound:false,voice:false,lessMotion:true}}));
+r=runtime();r.open('space','space');st=special();assert.equal(st.challengeSize,4);assert.equal(st.gridSize,4);
+assert.equal(r.n('adventureBoard').children.find(x=>x.dataset.action==='fly'&&x.dataset.value==='15').disabled,true);
+r.adventure('fly','15');assert.equal(special().rocket,0);assert.equal(profile().stars,0);
+for(const k of st.bodies){
+ if(!profile().sessions.space)break;
+ if(special().done.includes(k))continue;
+ let pos=special().rocket,target=st.locations[k];
+ while(pos!==target){
+  const row=Math.floor(pos/4),tr=Math.floor(target/4);
+  const next=row!==tr?pos+(tr>row?4:-4):pos+(target>pos?1:-1);
+  r.adventure('fly',String(next));pos=next;if(!profile().sessions.space)break;
+ }
+}
+r.flush();assert(r.n('win').open);assert.equal(profile().stars,4);
+console.log('PASS: four-destination space navigation awards exactly one star per discovered destination.');
